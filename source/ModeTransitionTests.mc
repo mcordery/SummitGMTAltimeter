@@ -172,6 +172,163 @@ class ModeTransitionTests {
     }
 
     (:test)
+    static function metricAltitudeUsesThreeThousandMeterRanges(logger as Test.Logger) as Boolean {
+        var altitude = new AltitudeModel();
+        altitude.setMetric(true);
+        altitude.update(1500.0);
+        if ((altitude.getRangeIndex() != 0)
+            || !altitude.getRangeLabel().equals("ALT 0-3K M")) {
+            return false;
+        }
+
+        altitude.update(4500.0);
+        if ((altitude.getRangeIndex() != 1)
+            || !altitude.getRangeLabel().equals("ALT 3-6K M")) {
+            return false;
+        }
+
+        altitude.update(7500.0);
+        var pointerFraction = altitude.getPointerFraction();
+        return (altitude.getRangeIndex() == 2)
+            && altitude.getRangeLabel().equals("ALT 6-9K M")
+            && altitude.getAltitudeLabel(true).equals("7500 M")
+            && (pointerFraction > 0.499)
+            && (pointerFraction < 0.501);
+    }
+
+    (:test)
+    static function metricAltitudeScaleLabelsUseThreeThousandMeterRanges(logger as Test.Logger) as Boolean {
+        var lowLabels = RingRenderer.buildAltitudeLabels(0, 300, "m");
+        var middleLabels = RingRenderer.buildAltitudeLabels(3000, 300, "m");
+        var topLabels = RingRenderer.buildAltitudeLabels(6000, 300, "m");
+        return lowLabels[0].equals("0m")
+            && lowLabels[9].equals("2700m")
+            && middleLabels[0].equals("3000m")
+            && middleLabels[9].equals("5700m")
+            && topLabels[0].equals("6000m")
+            && topLabels[9].equals("8700m");
+    }
+
+    (:test)
+    static function changingToMetricRecalculatesTheCurrentAltitudeRange(logger as Test.Logger) as Boolean {
+        var altitude = new AltitudeModel();
+        altitude.update(3100.0);
+        if (altitude.getRangeIndex() != 0) {
+            logger.error("Expected 3,100 m to remain in the low feet range");
+            return false;
+        }
+
+        altitude.setMetric(true);
+        if ((altitude.getRangeIndex() != 1)
+            || !altitude.getRangeLabel().equals("ALT 3-6K M")) {
+            logger.error("Changing units did not recalculate the current altitude range");
+            return false;
+        }
+
+        altitude.update(2900.0);
+        altitude.setMetric(false);
+        return (altitude.getRangeIndex() == 0)
+            && altitude.getRangeLabel().equals("ALT 0-10K");
+    }
+
+    (:test)
+    static function metricAltitudeRangeUsesHysteresisAtBothBoundaries(logger as Test.Logger) as Boolean {
+        var altitude = new AltitudeModel();
+        altitude.setMetric(true);
+        altitude.update(3075.0);
+        if (altitude.getRangeIndex() != 0) {
+            logger.error("Metric altitude range switched at 3,075 m instead of above it");
+            return false;
+        }
+
+        altitude.update(3075.1);
+        if (altitude.getRangeIndex() != 1) {
+            return false;
+        }
+
+        altitude.update(2925.0);
+        if (altitude.getRangeIndex() != 1) {
+            logger.error("Metric altitude range switched at 2,925 m instead of below it");
+            return false;
+        }
+
+        altitude.update(2924.9);
+        if (altitude.getRangeIndex() != 0) {
+            return false;
+        }
+
+        altitude.update(6075.0);
+        if (altitude.getRangeIndex() != 1) {
+            return false;
+        }
+
+        altitude.update(6075.1);
+        if (altitude.getRangeIndex() != 2) {
+            return false;
+        }
+
+        altitude.update(5925.0);
+        if (altitude.getRangeIndex() != 2) {
+            logger.error("Metric top range switched at 5,925 m instead of below it");
+            return false;
+        }
+
+        altitude.update(5924.9);
+        return altitude.getRangeIndex() == 1;
+    }
+
+    (:test)
+    static function metricAltitudePointerClampsAtZeroAndNineThousandMeters(logger as Test.Logger) as Boolean {
+        var altitude = new AltitudeModel();
+        altitude.setMetric(true);
+        altitude.update(-100.0);
+        var belowZero = altitude.getPointerFraction();
+        altitude.update(9000.0);
+        var atNineThousand = altitude.getPointerFraction();
+        altitude.update(10000.0);
+        var aboveNineThousand = altitude.getPointerFraction();
+        return (belowZero == 0.0)
+            && (atNineThousand == 1.0)
+            && (aboveNineThousand == 1.0);
+    }
+
+    (:test)
+    static function selectingDisplayUnitsPersistsAndRestores(logger as Test.Logger) as Boolean {
+        var settings = new SummitSettings();
+        var originalTemperatureUnits = 0;
+        var originalAltitudeUnits = 0;
+        if (settings.isTemperatureCelsius()) {
+            originalTemperatureUnits = 1;
+        }
+        if (settings.isAltitudeMetric()) {
+            originalAltitudeUnits = 1;
+        }
+
+        var temperatureDelegate = new TemperatureUnitsMenuDelegate(null);
+        var altitudeDelegate = new AltitudeUnitsMenuDelegate(null);
+        temperatureDelegate.applySelection(
+            new WatchUi.MenuItem("Centigrade", null, 1, null)
+        );
+        altitudeDelegate.applySelection(
+            new WatchUi.MenuItem("Meters", null, 1, null)
+        );
+        settings.refresh();
+        var metricUnitsSelected = settings.isTemperatureCelsius()
+            && settings.isAltitudeMetric();
+
+        temperatureDelegate.applySelection(
+            new WatchUi.MenuItem("Restore temperature", null, originalTemperatureUnits, null)
+        );
+        altitudeDelegate.applySelection(
+            new WatchUi.MenuItem("Restore altitude", null, originalAltitudeUnits, null)
+        );
+        settings.refresh();
+        var originalUnitsRestored = (settings.isTemperatureCelsius() == (originalTemperatureUnits == 1))
+            && (settings.isAltitudeMetric() == (originalAltitudeUnits == 1));
+        return metricUnitsSelected && originalUnitsRestored;
+    }
+
+    (:test)
     static function configureDenver18100SimulatorScenario(logger as Test.Logger) as Boolean {
         SimulatorScenario.setEnabled(true);
         var view = new SummitGMTAltimeterView();

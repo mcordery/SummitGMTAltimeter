@@ -15,7 +15,7 @@ class SummitGMTAltimeterApp extends Application.AppBase {
     }
 
     function getSettingsView() as [Views] or [Views, InputDelegates] or Null {
-        return [new GmtCityMenu(), new GmtCityMenuDelegate(_view)];
+        return [new FaceSettingsMenu(), new FaceSettingsMenuDelegate(_view)];
     }
 
     function onSettingsChanged() as Void {

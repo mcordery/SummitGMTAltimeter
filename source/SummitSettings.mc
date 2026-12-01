@@ -33,6 +33,24 @@ class SummitSettings {
         _secondaryCityIndex = index;
     }
 
+    function setTemperatureUnits(index as Number) as Void {
+        if ((index != 0) && (index != 1)) {
+            throw new Lang.InvalidValueException("Temperature unit index must be 0 or 1");
+        }
+
+        Application.Properties.setValue("TemperatureUnits", index);
+        _temperatureUnitsIndex = index;
+    }
+
+    function setAltitudeUnits(index as Number) as Void {
+        if ((index != 0) && (index != 1)) {
+            throw new Lang.InvalidValueException("Altitude unit index must be 0 or 1");
+        }
+
+        Application.Properties.setValue("AltitudeUnits", index);
+        _altitudeUnitsIndex = index;
+    }
+
     function getTemperatureUnits() as String {
         if (_temperatureUnitsIndex == 1) {
             return "C";

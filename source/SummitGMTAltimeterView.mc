@@ -56,6 +56,7 @@ class SummitGMTAltimeterView extends WatchUi.WatchFace {
 
     function refreshSettings() as Void {
         _settings.refresh();
+        _altitude.setMetric(_settings.isAltitudeMetric());
     }
 
     function onUpdate(dc as Dc) as Void {
@@ -90,6 +91,7 @@ class SummitGMTAltimeterView extends WatchUi.WatchFace {
 
         _secondaryCity.update(_settings, now, currentMinute);
 
+        _altitude.setMetric(_settings.isAltitudeMetric());
         _altitude.update(_altitudeMeters);
         if (shouldRefreshBattery(currentMinute)) {
             _battery = System.getSystemStats().battery;

@@ -335,12 +335,12 @@ class RingRenderer {
         cacheAltitudeTicks();
         cacheDialTicksAndNumerals();
         if (!_staticLabelsInitialized) {
-            _altitudeFeetLowLabels = buildAltitudeLabels(0, "ft");
-            _altitudeFeetHighLabels = buildAltitudeLabels(10000, "ft");
-            _altitudeFeetTopLabels = buildAltitudeLabels(20000, "ft");
-            _altitudeMetricLowLabels = buildAltitudeLabels(0, "m");
-            _altitudeMetricHighLabels = buildAltitudeLabels(10000, "m");
-            _altitudeMetricTopLabels = buildAltitudeLabels(20000, "m");
+            _altitudeFeetLowLabels = RingRenderer.buildAltitudeLabels(0, 1000, "ft");
+            _altitudeFeetHighLabels = RingRenderer.buildAltitudeLabels(10000, 1000, "ft");
+            _altitudeFeetTopLabels = RingRenderer.buildAltitudeLabels(20000, 1000, "ft");
+            _altitudeMetricLowLabels = RingRenderer.buildAltitudeLabels(0, 300, "m");
+            _altitudeMetricHighLabels = RingRenderer.buildAltitudeLabels(3000, 300, "m");
+            _altitudeMetricTopLabels = RingRenderer.buildAltitudeLabels(6000, 300, "m");
             _staticLabelsInitialized = true;
         }
         _layoutInitialized = true;
@@ -430,11 +430,18 @@ class RingRenderer {
         return scaled;
     }
 
-    private function buildAltitudeLabels(rangeStart as Number, units as String) as Array<String> {
+    static function buildAltitudeLabels(
+        rangeStart as Number,
+        tickInterval as Number,
+        units as String
+    ) as Array<String> {
         var labels = [];
         var index;
         for (index = 0; index < 10; index += 1) {
-            labels.add(formatAltitudeTick(rangeStart + (index * 1000), units));
+            labels.add(RingRenderer.formatAltitudeTick(
+                rangeStart + (index * tickInterval),
+                units
+            ));
         }
         return labels;
     }
@@ -588,11 +595,10 @@ class RingRenderer {
         }
     }
 
-    private function formatAltitudeTick(altitudeFeet as Number, units as String) as String {
-        var value = altitudeFeet;
+    static function formatAltitudeTick(altitude as Number, units as String) as String {
+        var value = altitude;
         var suffix = "";
         if (units.equals("m")) {
-            value = ((altitudeFeet * 0.3048) + 0.5).toNumber();
             suffix = "m";
         }
 
