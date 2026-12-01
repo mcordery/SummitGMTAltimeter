@@ -1,0 +1,51 @@
+<settings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <setting propertyKey="@Properties.SecondaryCityIndex" title="@Strings.SecondaryCityTitle">
+        <settingConfig type="list">
+            <listEntry value="-1">@Strings.CityOff</listEntry>
+            <listEntry value="0">@Strings.CityAuckland</listEntry>
+            <listEntry value="1">@Strings.CityNoumea</listEntry>
+            <listEntry value="2">@Strings.CitySydney</listEntry>
+            <listEntry value="3">@Strings.CityTokyo</listEntry>
+            <listEntry value="4">@Strings.CityBeijing</listEntry>
+            <listEntry value="5">@Strings.CityBangkok</listEntry>
+            <listEntry value="6">@Strings.CityDhaka</listEntry>
+            <listEntry value="7">@Strings.CityKarachi</listEntry>
+            <listEntry value="8">@Strings.CityDubai</listEntry>
+            <listEntry value="9">@Strings.CityMoscow</listEntry>
+            <listEntry value="10">@Strings.CityAthens</listEntry>
+            <listEntry value="11">@Strings.CityParis</listEntry>
+            <listEntry value="12">@Strings.CityLondon</listEntry>
+            <listEntry value="13">@Strings.CityReykjavik</listEntry>
+            <listEntry value="14">@Strings.CityAzores</listEntry>
+            <listEntry value="15">@Strings.CitySouthGeorgia</listEntry>
+            <listEntry value="16">@Strings.CityRio</listEntry>
+            <listEntry value="17">@Strings.CityPuertoRico</listEntry>
+            <listEntry value="18">@Strings.CityNewYork</listEntry>
+            <listEntry value="19">@Strings.CityChicago</listEntry>
+            <listEntry value="20">@Strings.CityDenver</listEntry>
+            <listEntry value="21">@Strings.CityLosAngeles</listEntry>
+            <listEntry value="22">@Strings.CityAlaska</listEntry>
+            <listEntry value="23">@Strings.CityHonolulu</listEntry>
+            <listEntry value="24">@Strings.CitySamoa</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.TemperatureUnits" title="@Strings.TemperatureUnitsTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Fahrenheit</listEntry>
+            <listEntry value="1">@Strings.Celsius</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.AltitudeUnits" title="@Strings.AltitudeUnitsTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Feet</listEntry>
+            <listEntry value="1">@Strings.Meters</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.PointerTheme" title="@Strings.PointerThemeTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ThemeFlightline</listEntry>
+            <listEntry value="1">@Strings.ThemeArctic</listEntry>
+            <listEntry value="2">@Strings.ThemeMonochrome</listEntry>
+        </settingConfig>
+    </setting>
+</settings>

@@ -1,0 +1,91 @@
+# SummitGMTAltimeter
+
+SummitGMTAltimeter is an aviation-inspired Garmin Connect IQ watch face for the Fēnix 7, 8, and 9 families. It combines an analog local-time dial with an auto-ranging altitude scale, an optional secondary-city time pointer, and compact weather, battery, and pressure-trend indicators.
+
+## Default display
+
+The local clock hands and altitude scale are shown by default. The date appears in a padded window; temperature and altitude appear near six o'clock. Date, temperature, altitude, city-code, and battery-percentage readouts use the same scaled 20-point font. The battery icon and percentage are stacked and centered on the radial line toward nine o'clock in light gray, matching the secondary-city code. Readouts are drawn beneath the moving time hands so they cannot obscure them. The battery fill turns yellow at 20% or less and red at 10% or less. The altitude ring auto-ranges across 0–10,000 ft, 10,000–20,000 ft, and 20,000–30,000 ft, with hysteresis around each boundary; its pointer is clamped to 0–30,000 ft.
+
+The secondary-city pointer is **Off** by default. Choose a city in the watch-face settings to show its DST-aware time and three-letter code. A green compass pointer is available on Fēnix 8/9 builds. The pressure arrow appears only when the watch has sufficient pressure-history samples; unavailable weather or sensor values are omitted rather than fabricated.
+
+### Simulator scenario
+
+The test-enabled Fēnix 7 Pro simulator build can configure a Tokyo secondary city and a simulator-only 18,100 ft altitude override. Normal defaults remain city Off and live activity altitude. This exercises the 10,000–20,000 ft range; model tests also cover the 20,000–30,000 ft range and pointer limits.
+
+To configure and load this visual scenario, run from the project root:
+
+```powershell
+monkeyc.bat -d fenix7pronowifi -f monkey.jungle -o bin\test_fenix7pronowifi.prg -y .\developer_key -t -w
+monkeydo.bat bin\test_fenix7pronowifi.prg fenix7pronowifi /t ModeTransitionTests.configureTokyo18100SimulatorScenario
+monkeyc.bat -d fenix7pronowifi -f monkey.jungle -o bin\fenix7pronowifi-check.prg -y .\developer_key -w
+monkeydo.bat bin\fenix7pronowifi-check.prg fenix7pronowifi
+```
+
+To restore the normal simulator inputs, run `ModeTransitionTests.clearSimulatorScenario`.
+
+## Targets
+
+The manifest lists Fēnix 7, Fēnix 8, and Fēnix 9 product IDs. See [`manifest.xml`](./manifest.xml) for the exact list. The release packaging command builds all SDK-compatible products.
+
+For the Fēnix 7 Pro family, choose the product that matches the watch size:
+
+- `fenix7pro`: standard Fēnix 7 Pro
+- `fenix7spro`: Fēnix 7S Pro
+- `fenix7xpro`: Fēnix 7X Pro
+- `fenix7pronowifi`: Fēnix 7 Pro Solar Edition (No Wi-Fi)
+- `fenix7xpronowifi`: Fēnix 7X Pro Solar Edition (No Wi-Fi)
+
+Fēnix 8/9 builds include compass code; Fēnix 7 builds exclude it at compile time. The app's minimum Connect IQ API level is 5.2.0.
+
+## Dependencies
+
+- Garmin Connect IQ SDK 9.3.0 (Monkey C compiler and simulator tools)
+- A developer signing key for signed deployment builds
+- Visual Studio Code with the Garmin Monkey C extension is optional but useful for editing and product management
+
+There are no third-party package dependencies. Supply your own signing key as `developer_key` in the project root, or update the `-y` argument in the build commands. The key is excluded from Git; never commit or share it.
+
+## Build
+
+Run commands from the project root. For a development build of one target:
+
+```powershell
+monkeyc.bat -d fenix7pronowifi -f monkey.jungle -o bin\fenix7pronowifi-check.prg -y .\developer_key -w
+```
+
+Create the optimized signed deployment package:
+
+```powershell
+monkeyc.bat -f monkey.jungle -o bin\SummitGMTAltimeter.iq -y .\developer_key -e -r -O 3p -w
+```
+
+Create an optimized signed Fēnix 7 Pro Solar PRG:
+
+```powershell
+monkeyc.bat -d fenix7pronowifi -f monkey.profile-clean.jungle -o bin\SummitGMTAltimeter-fenix7pronowifi.prg -y .\developer_key -r -O 3p -w
+```
+
+The `-e` option packages all SDK-compatible products, `-r` removes debug information, and `-O 3p` favors performance. Build device targets sequentially because Monkey C builds share generated files under `bin\gen`.
+
+## Outputs
+
+- `bin\SummitGMTAltimeter.iq` — optimized signed package for distribution or installation through Garmin's Connect IQ workflow.
+- `bin\<device>_SummitGMTAltimeter.prg` — device-specific program image for simulator or direct developer testing.
+- `bin\test_*.prg` — test-enabled images; these are not release packages.
+
+## Install
+
+For a developer sideload:
+
+1. Build the `.prg` for the exact watch product.
+2. Connect the watch to a computer by USB.
+3. Copy the `.prg` into the watch's `GARMIN\APPS` folder.
+4. Safely eject the watch and launch the app from its Connect IQ apps list.
+
+For normal user distribution, install the signed `.iq` package through the Garmin Connect IQ distribution workflow. A `.prg` compiled for a different product may not run on the watch.
+
+## Data and validation notes
+
+Altitude uses nullable `Activity.getActivityInfo().altitude`; `Sensor.getInfo()` is not called because the installed SDK does not list watch faces as a supported Sensor context. Temperature is read from nullable cached weather conditions. Pressure trends use `SensorHistory` when enough samples are available.
+
+The 2026-11-30 optimized release build succeeded for 27 SDK-compatible devices without warnings. Fēnix 7 Pro No Wi-Fi, Fēnix 8 47 mm, and Fēnix 9 Pro 47 mm target builds also succeeded. All 20 Fēnix 7 simulator tests passed, including city selection and time conversion, altitude range thresholds and pointer limits, and pressure-rate calculations. A signed Fēnix 7 Pro PRG was copied to a physical watch, but launch and on-watch rendering have not been verified. Physical-device sleep/wake, burn-in, and battery-impact behavior remain untested.

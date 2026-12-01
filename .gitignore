@@ -1,0 +1,17 @@
+# Connect IQ build products and generated compiler files
+/bin/
+*.prg
+*.iq
+*.prg.debug.xml
+
+# Local signing keys
+/developer_key
+/developer_key.*
+
+# Workspace-specific notes and editor settings
+/copilot.md
+/.vscode/
+
+# Operating-system files
+.DS_Store
+Thumbs.db

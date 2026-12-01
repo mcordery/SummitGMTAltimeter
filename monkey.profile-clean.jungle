@@ -1,0 +1,31 @@
+project.manifest = manifest.xml
+
+fenix7.excludeAnnotations = live_compass
+fenix7s.excludeAnnotations = live_compass
+fenix7x.excludeAnnotations = live_compass
+fenix7pro.excludeAnnotations = live_compass
+fenix7spro.excludeAnnotations = live_compass
+fenix7xpro.excludeAnnotations = live_compass
+fenix7pronowifi.excludeAnnotations = live_compass;test
+fenix7xpronowifi.excludeAnnotations = live_compass
+
+fenix843mm.excludeAnnotations = no_compass
+fenix843mm.resourcePath = $(fenix843mm.resourcePath);resources-fenix-medium
+fenix847mm.excludeAnnotations = no_compass
+fenix847mm.resourcePath = $(fenix847mm.resourcePath);resources-fenix-large
+fenix8pro47mm.excludeAnnotations = no_compass
+fenix8pro47mm.resourcePath = $(fenix8pro47mm.resourcePath);resources-fenix-large
+fenix8solar47mm.excludeAnnotations = no_compass
+fenix8solar51mm.excludeAnnotations = no_compass
+fenix943mm.excludeAnnotations = no_compass
+fenix943mm.resourcePath = $(fenix943mm.resourcePath);resources-fenix-medium
+fenix947mm.excludeAnnotations = no_compass
+fenix947mm.resourcePath = $(fenix947mm.resourcePath);resources-fenix-large
+fenix9pro43mm.excludeAnnotations = no_compass
+fenix9pro43mm.resourcePath = $(fenix9pro43mm.resourcePath);resources-fenix-medium
+fenix9pro47mm.excludeAnnotations = no_compass
+fenix9pro47mm.resourcePath = $(fenix9pro47mm.resourcePath);resources-fenix-large
+fenix9pro51mm.excludeAnnotations = no_compass
+fenix9pro51mm.resourcePath = $(fenix9pro51mm.resourcePath);resources-fenix-large
+fenix9prosolar47mm.excludeAnnotations = no_compass
+fenix9prosolar51mm.excludeAnnotations = no_compass
