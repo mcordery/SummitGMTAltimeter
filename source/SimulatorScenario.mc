@@ -18,4 +18,18 @@ class SimulatorScenario {
     static function getAltitudeMeters() as Float {
         return 5516.88;
     }
+
+    // Release builds never apply the override, even if the property is set.
+    (:debug)
+    static function getOverrideAltitudeMeters() as Float? {
+        if (isEnabled()) {
+            return getAltitudeMeters();
+        }
+        return null;
+    }
+
+    (:release)
+    static function getOverrideAltitudeMeters() as Float? {
+        return null;
+    }
 }

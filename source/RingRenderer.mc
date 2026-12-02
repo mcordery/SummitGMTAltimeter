@@ -188,7 +188,6 @@ class RingRenderer {
         _dateCenterX = _dateX + (_dateWidth / 2.0);
         _temperatureCenterY = _cy + (_radius * 0.20);
         _altitudeCenterY = _cy + (_radius * 0.34);
-        _cityCodeAboveTemperatureY = _temperatureCenterY - (12.0 * _scale);
         _cityCodeBelowTwelveY = _cy - (_radius * 0.32);
         _pressureArrowCenterX = _cx + (_radius * 0.25);
         _pressureArrowCenterY = _temperatureCenterY;
@@ -206,15 +205,8 @@ class RingRenderer {
         }
         _readoutFont = readoutFont as VectorFont;
         _readoutFontHeight = Graphics.getFontHeight(_readoutFont as VectorFont);
-        var cityCodeFont = Graphics.getVectorFont({
-            :face => ["RobotoCondensedRegular", "RobotoRegular", "Swiss721Regular"],
-            :size => scaledFontSize(20)
-        });
-        if (cityCodeFont == null) {
-            throw new Lang.InvalidValueException("No vector font available for city code");
-        }
-        _cityCodeFont = cityCodeFont as VectorFont;
-        _cityCodeFontHeight = Graphics.getFontHeight(_cityCodeFont as VectorFont);
+        _cityCodeFont = _readoutFont;
+        _cityCodeFontHeight = _readoutFontHeight;
         _cityCodeAboveTemperatureY = _temperatureCenterY
             - (_readoutFontHeight * 1.35);
         _twelveBlockWidth = _radius * 0.10;
@@ -451,16 +443,24 @@ class RingRenderer {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
 
-        var offset = -1.0;
-        if ((minute % 2) == 0) {
-            offset = 1.0;
+        // Move the hand pivot through four corners so no pixel stays lit
+        // for more than a minute or two.
+        var shift = 3.0 * _scale;
+        var offsetX = shift;
+        var offsetY = shift;
+        var step = minute % 4;
+        if (step == 1 || step == 2) {
+            offsetX = -shift;
+        }
+        if (step >= 2) {
+            offsetY = -shift;
         }
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_BLACK);
         dc.setPenWidth(scaledPenWidth(2));
-        drawHandLine(dc, _cx + offset, _cy + offset,
+        drawHandLine(dc, _cx + offsetX, _cy + offsetY,
             ((((hour % 12) * 60.0) + minute) / 720.0) * 360.0,
             _hourHandLength);
-        drawHandLine(dc, _cx + offset, _cy + offset,
+        drawHandLine(dc, _cx + offsetX, _cy + offsetY,
             (minute / 60.0) * 360.0, _minuteHandLength);
     }
 

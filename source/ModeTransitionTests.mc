@@ -5,6 +5,12 @@ import Toybox.Time;
 import Toybox.WatchUi;
 
 class ModeTransitionTests {
+    // Must match the listEntry count (excluding Off) in settings.xml.
+    (:test)
+    static function cityCatalogueMatchesSettingsList(logger as Test.Logger) as Boolean {
+        return new GMTModel().getCityCount() == 25;
+    }
+
     (:test)
     static function gmtPointerChangesAtNoon(logger as Test.Logger) as Boolean {
         return !GMTModel.isPM(0.0)

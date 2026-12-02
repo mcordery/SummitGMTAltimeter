@@ -66,8 +66,9 @@ class SummitGMTAltimeterView extends WatchUi.WatchFace {
         var now = Time.now();
 
         if (_lastDataMinute != currentMinute) {
-            if (SimulatorScenario.isEnabled()) {
-                _altitudeMeters = SimulatorScenario.getAltitudeMeters();
+            var overrideAltitude = SimulatorScenario.getOverrideAltitudeMeters();
+            if (overrideAltitude != null) {
+                _altitudeMeters = overrideAltitude;
             } else {
                 var activityInfo = Activity.getActivityInfo();
                 if (activityInfo != null) {

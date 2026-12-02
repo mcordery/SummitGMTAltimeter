@@ -82,13 +82,6 @@ class SummitSettings {
         return 0xFF7A00;
     }
 
-    function getAltitudeColor() as Number {
-        if (_pointerThemeIndex == 2) {
-            return 0xB8B8B2;
-        }
-        return 0xFFFFFF;
-    }
-
     private function readNumber(key as String) as Number {
         var value = Application.Properties.getValue(key);
         if ((value == null) || !(value instanceof Lang.Number)) {
