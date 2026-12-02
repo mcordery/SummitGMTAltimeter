@@ -241,7 +241,7 @@ class RingRenderer {
         }
         _altitudeLabelFont = altitudeLabelFont as VectorFont;
         var dialNumeralFont = Graphics.getVectorFont({
-            :face => ["Swiss721Bold", "RobotoBold", "RobotoRegular"],
+            :face => ["Swiss721Bold", "RobotoBold", "RobotoCondensedBold", "RobotoRegular"],
             :size => scaledFontSize(22)
         });
         if (dialNumeralFont == null) {
