@@ -205,7 +205,7 @@ class RingRenderer {
         _dateY = _cy - (_dateHeight / 2.0);
         _dateCenterX = _dateX + (_dateWidth / 2.0);
         _temperatureCenterY = _cy + (_radius * 0.20);
-        _altitudeCenterY = _cy + (_radius * 0.37);
+        _altitudeCenterY = _cy + (_radius * 0.34);
         _cityCodeAboveTemperatureY = _temperatureCenterY - (12.0 * _scale);
         _cityCodeBelowTwelveY = _cy - (_radius * 0.32);
         _pressureArrowCenterX = _cx + (_radius * 0.25);
