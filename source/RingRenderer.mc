@@ -14,11 +14,13 @@ class RingRenderer {
     private const _COMPASS = 0x00FF00;
     private const _GMT_AM = 0xFFFF00;
     private const _GMT_PM = 0xFF0000;
-    private const _ALTITUDE_INNER_RADIUS = 0.84;
+    private const _ALTITUDE_INNER_RADIUS = 0.82;
+    private const _FACE_SCALE = 0.96;
+    private const _ALTITUDE_LABEL_FONT_SIZE = 16;
     private const _HOUR_HAND_HALF_WIDTH = 0.055;
     private const _MINUTE_HAND_HALF_WIDTH = 0.050;
     private const _HAND_SHOULDER_WIDTH_RATIO = 0.68;
-    private const _HAND_BORDER_WIDTH = 0.008;
+    private const _HAND_BORDER_WIDTH = 0.010;
     private const _HAND_TIP_LENGTH = 0.032;
     private var _layoutInitialized as Boolean;
     private var _staticLabelsInitialized as Boolean;
@@ -65,6 +67,7 @@ class RingRenderer {
     private var _twelveBlockWidth as Float;
     private var _twelveBlockHeight as Float;
     private var _ringLabelFont as VectorFont?;
+    private var _altitudeLabelFont as VectorFont?;
     private var _dialNumeralFont as VectorFont?;
     private var _readoutFont as VectorFont?;
     private var _cityCodeFont as VectorFont?;
@@ -144,6 +147,7 @@ class RingRenderer {
         _readoutFontHeight = 0;
         _cityCodeFontHeight = 0;
         _readoutFont = null;
+        _altitudeLabelFont = null;
         _cityCodeFont = null;
         _altitudeTickCoordinates = [];
         _altitudeTickPenWidths = [];
@@ -185,19 +189,19 @@ class RingRenderer {
         }
         _radius = radius / 2.0;
         _scale = _radius / 130.0;
-        _outerRadius = _radius * 0.985;
+        _outerRadius = _radius;
         _altitudeInnerRadius = _radius * _ALTITUDE_INNER_RADIUS;
-        _clockFaceRadius = _radius * 0.72;
-        _altitudeLabelRadius = _radius * 0.90;
+        _clockFaceRadius = _radius * 0.72 * _FACE_SCALE;
+        _altitudeLabelRadius = _radius * 0.915;
         _altitudePointerHalfWidth = _radius * 0.053;
         _gmtPointerHalfWidth = (_altitudeInnerRadius - _clockFaceRadius) / Math.sqrt(3.0);
         _centerHubRadius = _radius * 0.07;
-        _hourHandLength = _radius * 0.42;
-        _minuteHandLength = _radius * 0.64;
-        _secondHandLength = _radius * 0.62;
+        _hourHandLength = _radius * 0.42 * _FACE_SCALE;
+        _minuteHandLength = _radius * 0.64 * _FACE_SCALE;
+        _secondHandLength = _radius * 0.62 * _FACE_SCALE;
         _dateWidth = _radius * 0.22;
         _dateHeight = _radius * 0.16;
-        _dateX = _cx + (_radius * 0.50) - (_dateWidth / 2.0);
+        _dateX = _cx + (_radius * 0.50 * _FACE_SCALE) - (_dateWidth / 2.0);
         _dateY = _cy - (_dateHeight / 2.0);
         _dateCenterX = _dateX + (_dateWidth / 2.0);
         _temperatureCenterY = _cy + (_radius * 0.20);
@@ -208,13 +212,13 @@ class RingRenderer {
         _pressureArrowCenterY = _temperatureCenterY;
         _pressureArrowHalfLength = _radius * 0.075;
         _pressureArrowHeadLength = _radius * 0.035;
-        _batteryWidth = _radius * 0.12;
-        _batteryHeight = _radius * 0.10;
-        _batteryTerminalWidth = _radius * 0.022;
+        _batteryWidth = _radius * 0.10;
+        _batteryHeight = _radius * 0.08;
+        _batteryTerminalWidth = _radius * 0.018;
         _batteryPercentCenterX = _cx - (_clockFaceRadius * 0.50);
         var batteryPercentFont = Graphics.getVectorFont({
             :face => ["RobotoCondensedRegular", "RobotoRegular", "Swiss721Regular"],
-            :size => scaledFontSize(20)
+            :size => scaledFontSize(18)
         });
         if (batteryPercentFont == null) {
             throw new Lang.InvalidValueException("No vector font available for battery percentage");
@@ -252,7 +256,7 @@ class RingRenderer {
             - (_readoutFontHeight * 1.35);
         _twelveBlockWidth = _radius * 0.10;
         _twelveBlockX = _cx - (_twelveBlockWidth / 2.0);
-        _twelveBlockY = _cy - (_radius * 0.70);
+        _twelveBlockY = _cy - (_radius * 0.70 * _FACE_SCALE);
         _twelveBlockHeight = _radius * 0.08;
 
         var ringLabelFont = Graphics.getVectorFont({
@@ -265,6 +269,14 @@ class RingRenderer {
         _ringLabelFont = ringLabelFont as VectorFont;
         _ringLabelFontHeight = Graphics.getFontHeight(_ringLabelFont as VectorFont);
 
+        var altitudeLabelFont = Graphics.getVectorFont({
+            :face => ["RobotoCondensedRegular", "RobotoRegular", "Swiss721Regular"],
+            :size => scaledFontSize(_ALTITUDE_LABEL_FONT_SIZE)
+        });
+        if (altitudeLabelFont == null) {
+            throw new Lang.InvalidValueException("No vector font available for altitude scale labels");
+        }
+        _altitudeLabelFont = altitudeLabelFont as VectorFont;
         var dialNumeralFont = Graphics.getVectorFont({
             :face => ["Swiss721Bold", "RobotoBold", "RobotoRegular"],
             :size => scaledFontSize(22)
@@ -323,15 +335,15 @@ class RingRenderer {
             var radians = ((mark * 6.0 - 90.0) * Math.PI) / 180.0;
             var cos = Math.cos(radians);
             var sin = Math.sin(radians);
-            var innerRadius = _radius * 0.70;
-            var outerRadius = _radius * 0.682;
+            var innerRadius = _radius * 0.70 * _FACE_SCALE;
+            var outerRadius = _radius * 0.682 * _FACE_SCALE;
             var penWidth = 1;
             if ((mark % 5) == 0) {
-                outerRadius = _radius * 0.65;
+                outerRadius = _radius * 0.65 * _FACE_SCALE;
                 penWidth = 3;
             }
             if ((mark % 15) == 0) {
-                outerRadius = _radius * 0.635;
+                outerRadius = _radius * 0.635 * _FACE_SCALE;
                 penWidth = 4;
             }
             var halfWidth = scaledPenWidth(penWidth) / 2.0;
@@ -357,8 +369,8 @@ class RingRenderer {
         for (numeralIndex = 0; numeralIndex < 6; numeralIndex += 1) {
             var degrees = numeralIndex * 60.0;
             var radians = ((degrees - 90.0) * Math.PI) / 180.0;
-            numeralCoordinates.add(_cx + (Math.cos(radians) * _radius * 0.52));
-            numeralCoordinates.add(_cy + (Math.sin(radians) * _radius * 0.52));
+            numeralCoordinates.add(_cx + (Math.cos(radians) * _radius * 0.52 * _FACE_SCALE));
+            numeralCoordinates.add(_cy + (Math.sin(radians) * _radius * 0.52 * _FACE_SCALE));
         }
         _dialNumeralCoordinates = numeralCoordinates;
 
@@ -507,7 +519,6 @@ class RingRenderer {
         dc.fillCircle(cx, cy, _clockFaceRadius);
         dc.setColor(_MUTED, _BACKGROUND);
         dc.setPenWidth(scaledPenWidth(2));
-        dc.drawCircle(cx, cy, _outerRadius);
         dc.drawCircle(cx, cy, _altitudeInnerRadius);
         dc.drawCircle(cx, cy, _clockFaceRadius);
     }
@@ -546,7 +557,7 @@ class RingRenderer {
         } else if (rangeIndex == 2) {
             labels = _altitudeFeetTopLabels;
         }
-        var labelFont = _ringLabelFont as VectorFont;
+        var labelFont = _altitudeLabelFont as VectorFont;
         for (mark = 0; mark < 10; mark += 1) {
             drawRadialLabel(dc, _cx, _cy, labelFont, labels[mark],
                 _altitudeLabelDegrees[mark] as Float, _altitudeLabelRadius, _INK);
