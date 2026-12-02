@@ -4,6 +4,8 @@ import Toybox.Time;
 
 //! Resolves city locations through Garmin timezone data, including current DST rules.
 class GMTModel {
+    // City table: [name, three-letter code, latitude, longitude], ordered east to west. The
+    // coordinates are representative locations used to look up the timezone and DST rules.
     private const GMT_CITIES = [
         ["Auckland", "AKL", -36.8485, 174.7633],
         ["Noumea", "NOU", -22.2758, 166.4580],
@@ -31,6 +33,8 @@ class GMTModel {
         ["Honolulu", "HNL", 21.3069, -157.8583],
         ["Samoa", "PPG", -14.2756, -170.7020]
     ];
+    // The most recently resolved city and its cached Location, so a Location is only rebuilt
+    // when the selected city changes.
     private var _secondaryCityIndex as Number?;
     private var _secondaryCityLocation as Position.Location?;
     private var _timeUtilities as TimeUtilities;
@@ -41,20 +45,25 @@ class GMTModel {
         _timeUtilities = new TimeUtilities();
     }
 
+    // Number of cities in the table (the settings menu must list the same number).
     function getCityCount() as Number {
         return GMT_CITIES.size();
     }
 
+    // Display name of the city at the index. Throws for an invalid index.
     function getCityName(index as Number) as String {
         validateCityIndex(index);
         return GMT_CITIES[index][0] as String;
     }
 
+    // Three-letter code of the city at the index. Throws for an invalid index.
     function getCityCode(index as Number) as String {
         validateCityIndex(index);
         return GMT_CITIES[index][1] as String;
     }
 
+    // Current local time in the city as decimal hours (0.0-23.99), including DST. Returns null
+    // for an invalid index or if the timezone lookup fails.
     function getCityTime(index as Number, moment as Time.Moment) as Float? {
         if ((index < 0) || (index >= GMT_CITIES.size())) {
             return null;
@@ -76,10 +85,12 @@ class GMTModel {
         return _timeUtilities.getDecimalHour(_secondaryCityLocation as Position.Location, moment);
     }
 
+    // True from 12:00 local time onward; drives the red (PM) pointer color.
     static function isPM(homeHour as Float) as Boolean {
         return homeHour >= 12.0;
     }
 
+    // Maps a local hour to a clockwise angle (degrees) on the 12-hour dial; 12:00 wraps to 0.
     static function getPointerAngle(homeHour as Float) as Float {
         var hourOn12HourDial = homeHour;
         if (hourOn12HourDial >= 12.0) {

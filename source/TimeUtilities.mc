@@ -5,6 +5,8 @@ import Toybox.Time.Gregorian;
 
 //! Converts an absolute moment into decimal local hours using Garmin's timezone rules.
 class TimeUtilities {
+    // Local time at a location: Gregorian.localMoment applies the timezone and DST rules for
+    // that position, and returns null if they are unavailable (callers must handle null).
     function getDecimalHour(location as Position.Location, moment as Time.Moment) as Float? {
         var localMoment = Gregorian.localMoment(location, moment);
         if (localMoment == null) {

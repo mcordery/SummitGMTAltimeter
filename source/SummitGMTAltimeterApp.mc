@@ -1,6 +1,7 @@
 import Toybox.Application;
 import Toybox.WatchUi;
 
+//! Application entry point: creates the watch face view and the on-watch settings menu.
 class SummitGMTAltimeterApp extends Application.AppBase {
     private var _view as SummitGMTAltimeterView?;
 
@@ -14,10 +15,12 @@ class SummitGMTAltimeterApp extends Application.AppBase {
         return [ view ];
     }
 
+    // Settings menu shown on the watch; the view is passed so selections refresh the face.
     function getSettingsView() as [Views] or [Views, InputDelegates] or Null {
         return [new FaceSettingsMenu(), new FaceSettingsMenuDelegate(_view)];
     }
 
+    // Called when settings change (on the watch or in Garmin Connect): reload and redraw.
     function onSettingsChanged() as Void {
         if (_view != null) {
             (_view as SummitGMTAltimeterView).refreshSettings();

@@ -13,6 +13,9 @@ import Toybox.SensorHistory;
 //! The face coordinates sensor, timezone, and complication models, then delegates
 //! all dial geometry to RingRenderer. Dynamic sensors are sampled only on updates.
 class SummitGMTAltimeterView extends WatchUi.WatchFace {
+    // Altitude comes from the nullable Activity altitude (meters); Sensor.getInfo() is not used
+    // because the SDK does not list watch faces among its supported contexts.
+    // The battery level is re-read at most every five minutes.
     private const _BATTERY_REFRESH_INTERVAL_MINUTES = 5;
     private var _renderer as RingRenderer;
     private var _altitude as AltitudeModel;
@@ -28,6 +31,8 @@ class SummitGMTAltimeterView extends WatchUi.WatchFace {
     private var _lastBatteryRefreshMinute as Number?;
     private var _requiresBurnInProtection as Boolean;
 
+    // Starts awake, and reads whether the device needs AMOLED burn-in protection (the property
+    // does not exist on every device, hence the capability check).
     function initialize() {
         WatchFace.initialize();
         _renderer = new RingRenderer();
@@ -47,18 +52,25 @@ class SummitGMTAltimeterView extends WatchUi.WatchFace {
             && deviceSettings.requiresBurnInProtection;
     }
 
+    // No layout resources are used; all drawing is done in code by RingRenderer.
     function onLayout(dc as Dc) as Void {
     }
 
+    // Called when the face becomes visible; treat it as awake.
     function onShow() as Void {
         _awake = true;
     }
 
+    // Reloads settings after the menu or Garmin Connect changes them and applies the altitude unit.
     function refreshSettings() as Void {
         _settings.refresh();
         _altitude.setMetric(_settings.isAltitudeMetric());
     }
 
+    // Draws one frame. Altitude, temperature, pressure trend and date are re-read only when the
+    // minute changes; the secondary city and battery have their own caching; the compass is
+    // read every update because heading changes continuously. Everything is then passed to
+    // RingRenderer, which does all the drawing.
     function onUpdate(dc as Dc) as Void {
         var clockTime = System.getClockTime();
         var currentMinute = (clockTime.hour * 60) + clockTime.min;
@@ -66,6 +78,7 @@ class SummitGMTAltimeterView extends WatchUi.WatchFace {
         var now = Time.now();
 
         if (_lastDataMinute != currentMinute) {
+            // Release builds always return null here; the override exists for simulator tests.
             var overrideAltitude = SimulatorScenario.getOverrideAltitudeMeters();
             if (overrideAltitude != null) {
                 _altitudeMeters = overrideAltitude;
@@ -118,6 +131,7 @@ class SummitGMTAltimeterView extends WatchUi.WatchFace {
         );
     }
 
+    // True on the first call and then once every five minutes (handles the midnight wrap).
     private function shouldRefreshBattery(currentMinute as Number) as Boolean {
         if (_lastBatteryRefreshMinute == null) {
             return true;
@@ -130,6 +144,9 @@ class SummitGMTAltimeterView extends WatchUi.WatchFace {
         return elapsedMinutes >= _BATTERY_REFRESH_INTERVAL_MINUTES;
     }
 
+    // Fenix 8/9: converts Position heading (radians from true north, null when unknown) to
+    // degrees in [0, 360). Null means no pointer or readout is drawn; no heading is invented.
+    // Position heading is travel direction when moving, so it may be stale or null at rest.
     (:live_compass)
     private function getCompassHeadingDegrees() as Float? {
         var headingRadians = Position.getInfo().heading;
@@ -147,11 +164,15 @@ class SummitGMTAltimeterView extends WatchUi.WatchFace {
         return headingDegrees;
     }
 
+    // Fenix 7 variant: there is no live compass, so there is never a heading.
     (:no_compass)
     private function getCompassHeadingDegrees() as Float? {
         return null;
     }
 
+    // Pressure change in hPa per three hours from SensorHistory (needs the SensorHistory
+    // permission). Returns null when history is unavailable, has no data, or covers less than
+    // two hours, so the arrow is omitted rather than guessed.
     private function getPressureChangeHpa() as Float? {
         var iterator = null as SensorHistory.SensorHistoryIterator?;
         if ((Toybox has :SensorHistory) && (SensorHistory has :getPressureHistory)) {
@@ -190,6 +211,8 @@ class SummitGMTAltimeterView extends WatchUi.WatchFace {
         );
     }
 
+    // Current temperature in Celsius from cached weather conditions, or null if unavailable.
+    // Weather data is cached by the system and may be stale.
     private function getWeatherTemperature() as Float? {
         if ((Toybox has :Weather) && (Weather has :getCurrentConditions)) {
             var conditions = Weather.getCurrentConditions();
@@ -203,12 +226,16 @@ class SummitGMTAltimeterView extends WatchUi.WatchFace {
     function onHide() as Void {
     }
 
+    // Wake from low power: restore the second hand and force the minute-cached data and
+    // secondary city to be re-read on the next update.
     function onExitSleep() as Void {
         _awake = true;
         _lastDataMinute = null;
         _secondaryCity.invalidate();
     }
 
+    // Entering low power: hide the second hand (and on AMOLED switch to the burn-in-protected
+    // face) by requesting one redraw. onPartialUpdate is intentionally not implemented.
     function onEnterSleep() as Void {
         _awake = false;
         WatchUi.requestUpdate();

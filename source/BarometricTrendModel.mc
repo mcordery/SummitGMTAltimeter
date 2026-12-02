@@ -1,6 +1,9 @@
 import Toybox.Lang;
 
+//! Barometric pressure trend helpers. Pressures are in Pa; trends are in hPa per three hours.
 class BarometricTrendModel {
+    // Scales the pressure change between two samples to hPa per three hours. Returns null if
+    // the elapsed time is not positive.
     static function getChangeHpaOverThreeHours(
         oldestPressurePa as Float,
         newestPressurePa as Float,
@@ -14,6 +17,9 @@ class BarometricTrendModel {
             * (10800.0 / elapsedSeconds);
     }
 
+    // Converts a trend into the arrow slope (rise over run, positive = pointing up). Changes of
+    // 1 hPa/3 h or less are steady (flat arrow); beyond that the slope grows by 0.15 per hPa
+    // and is capped at 0.65.
     static function getArrowSlope(changeHpaOverThreeHours as Float) as Float {
         var magnitude = changeHpaOverThreeHours;
         if (magnitude < 0.0) {

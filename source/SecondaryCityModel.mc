@@ -1,6 +1,8 @@
 import Toybox.Lang;
 import Toybox.Time;
 
+//! Caches the selected secondary city's local time and code, recomputing at most once per
+//! minute or when the selection changes.
 class SecondaryCityModel {
     private var _gmt as GMTModel;
     private var _lastMinute as Number?;
@@ -16,6 +18,8 @@ class SecondaryCityModel {
         _code = null;
     }
 
+    // Refreshes the cached time/code if the minute or the selected city changed. A negative
+    // index (Off) clears both so no pointer is drawn.
     function update(settings as SummitSettings, now as Time.Moment, currentMinute as Number) as Void {
         var cityIndex = settings.getSecondaryCityIndex();
         if ((_lastMinute == currentMinute) && (_lastCityIndex == cityIndex)) {
@@ -32,14 +36,17 @@ class SecondaryCityModel {
         _lastCityIndex = cityIndex;
     }
 
+    // Forces the next update() to recompute (used on wake from sleep).
     function invalidate() as Void {
         _lastMinute = null;
     }
 
+    // Cached city local time in decimal hours, or null when Off or unavailable.
     function getTime() as Float? {
         return _time;
     }
 
+    // Cached three-letter code of the selected city, or null when Off.
     function getCode() as String? {
         return _code;
     }

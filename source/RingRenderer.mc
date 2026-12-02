@@ -5,27 +5,38 @@ import Toybox.Math;
 //! Draws all static rings and the analog display in one pass. The second hand is
 //! omitted in low-power mode; the system refreshes the rest of the face once/minute.
 class RingRenderer {
+    // Colors (RGB). _MUTED is used for rings and secondary text; _COMPASS_DIM for the rose letters.
     private const _BACKGROUND = 0x000000;
     private const _INK = 0xFFFFFF;
     private const _MUTED = 0x858585;
     private const _SECONDS = 0xE33A32;
+    // Length of the second hand's white tip, as a fraction of the hand length.
     private const _SECOND_HAND_TIP_LENGTH = 0.18;
     private const _ALTITUDE = 0xD6B65F;
     private const _COMPASS = 0x00FF00;
+    // Compass letters exist only in Fenix 8/9 builds; Fenix 7 has no live heading.
     (:live_compass) private const _COMPASS_DIM = 0x7A7A7A;
     (:live_compass) private const _COMPASS_LABELS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+    // Secondary-city pointer: yellow before noon, red from noon.
     private const _GMT_AM = 0xFFFF00;
     private const _GMT_PM = 0xFF0000;
+    // Inner edge of the altitude ring as a fraction of the display radius.
     private const _ALTITUDE_INNER_RADIUS = 0.82;
+    // Shrinks the clock face inside the altitude ring to leave room for the pointer band.
     private const _FACE_SCALE = 0.96;
+    // Battery bar turns yellow at or below 20% and red at or below 10% (conventional levels).
     private const _BATTERY_YELLOW_PERCENT = 20.0;
     private const _BATTERY_RED_PERCENT = 10.0;
+    // Altitude and compass label size in points at the 260 px reference; scaled per display.
     private const _ALTITUDE_LABEL_FONT_SIZE = 16;
+    // Hand dimensions are fractions of the display radius (or of the hand's own width/length).
     private const _HOUR_HAND_HALF_WIDTH = 0.055;
     private const _MINUTE_HAND_HALF_WIDTH = 0.050;
     private const _HAND_SHOULDER_WIDTH_RATIO = 0.68;
     private const _HAND_BORDER_WIDTH = 0.010;
     private const _HAND_TIP_LENGTH = 0.032;
+
+    // Layout cache: computed once per display size by ensureLayout() and reused every redraw.
     private var _layoutInitialized as Boolean;
     private var _staticLabelsInitialized as Boolean;
     private var _layoutWidth as Number;
@@ -62,6 +73,7 @@ class RingRenderer {
     private var _twelveBlockY as Float;
     private var _twelveBlockWidth as Float;
     private var _twelveBlockHeight as Float;
+    // Vector fonts and their heights, created in ensureLayout() with per-device fallback faces.
     private var _ringLabelFont as VectorFont?;
     private var _altitudeLabelFont as VectorFont?;
     private var _dialNumeralFont as VectorFont?;
@@ -69,6 +81,7 @@ class RingRenderer {
     private var _dialNumeralFontHeight as Number;
     private var _ringLabelFontHeight as Number;
     private var _readoutFontHeight as Number;
+    // Precomputed tick endpoints (x1, y1, x2, y2 per tick), numeral positions, and label strings.
     private var _altitudeTickCoordinates as Array<Float>;
     private var _altitudeTickPenWidths as Array<Number>;
     private var _dialTickCoordinates as Array<Float>;
@@ -81,6 +94,7 @@ class RingRenderer {
     private var _altitudeMetricHighLabels as Array<String>;
     private var _altitudeMetricTopLabels as Array<String>;
     private var _dialNumeralLabels as Array<String>;
+    // Memoized date and temperature strings, rebuilt only when the value or units change.
     private var _cachedDate as Number?;
     private var _cachedDateLabel as String;
     private var _hasCachedTemperatureLabel as Boolean;
@@ -150,6 +164,9 @@ class RingRenderer {
         _cachedTemperatureLabel = "--";
     }
 
+    // Computes all size-dependent geometry, fonts and static label sets the first time, or when
+    // the display size changes. Positions are fractions of the radius so one layout fits every
+    // supported resolution (240-466 px).
     private function ensureLayout(dc as Dc) as Void {
         var width = dc.getWidth();
         var height = dc.getHeight();
@@ -192,6 +209,8 @@ class RingRenderer {
         _batteryWindowWidth = _dateWidth;
         _batteryWindowX = _cx - (_radius * 0.50 * _FACE_SCALE)
             - (_dateWidth / 2.0);
+        // Font face lists are tried in order; availability differs per device family (Solar
+        // models lack Swiss721 and RobotoRegular), so a missing face must never crash the face.
         var readoutFont = Graphics.getVectorFont({
             :face => ["RobotoCondensedRegular", "RobotoRegular", "Swiss721Regular"],
             :size => scaledFontSize(20)
@@ -234,6 +253,7 @@ class RingRenderer {
         _dialNumeralFont = dialNumeralFont as VectorFont;
         _dialNumeralFontHeight = Graphics.getFontHeight(_dialNumeralFont as VectorFont);
 
+        // Label sets for the three ranges in each unit system are built once.
         cacheAltitudeTicks();
         cacheDialTicksAndNumerals();
         if (!_staticLabelsInitialized) {
@@ -248,6 +268,9 @@ class RingRenderer {
         _layoutInitialized = true;
     }
 
+    // Precomputes the 100 altitude-ring tick segments (3.6 degrees apart, 12 o'clock first):
+    // 1,000-unit marks (every 10th) are widest, 500-unit marks (every 5th) are longer, the rest
+    // are minor. Ticks start at the ring's inner rim and extend outward.
     private function cacheAltitudeTicks() as Void {
         var coordinates = [];
         var penWidths = [];
@@ -275,6 +298,9 @@ class RingRenderer {
         _altitudeTickPenWidths = penWidths;
     }
 
+    // Precomputes the clock face geometry: 59 minute/hour tick quadrilaterals (the 12 o'clock
+    // position is drawn separately as a block marker), the six even-hour numeral centers, and
+    // the angle of each of the ten altitude labels (36 degrees apart).
     private function cacheDialTicksAndNumerals() as Void {
         var tickCoordinates = [];
         var mark;
@@ -328,6 +354,7 @@ class RingRenderer {
         _altitudeLabelDegrees = labelDegrees;
     }
 
+    // Scales a font size defined for the 260 px reference display to the current display.
     private function scaledFontSize(size as Number) as Number {
         var scaled = (size * _scale + 0.5).toNumber();
         if (scaled < 1) {
@@ -336,6 +363,7 @@ class RingRenderer {
         return scaled;
     }
 
+    // Scales a pen width defined for the 260 px reference display; never returns less than 1.
     private function scaledPenWidth(width as Number) as Number {
         var scaled = (width * _scale + 0.5).toNumber();
         if (scaled < 1) {
@@ -344,6 +372,8 @@ class RingRenderer {
         return scaled;
     }
 
+    // Builds the ten ring labels for one altitude range, starting at rangeStart and stepping by
+    // tickInterval (for example 0..9,000 ft or 3,000..5,700 m). The range's end value is omitted.
     static function buildAltitudeLabels(
         rangeStart as Number,
         tickInterval as Number,
@@ -360,6 +390,11 @@ class RingRenderer {
         return labels;
     }
 
+    // Draws one complete frame. Layers, bottom to top: compass letters, secondary-city pointer,
+    // compass pointer (so it sits over the city pointer), case rings that mask the pointers'
+    // bases, altitude scale, readout windows and battery, dial marks, heading text, hour and
+    // minute hands, the red second hand (awake only), the altitude pointer, and the center hub.
+    // On burn-in-protected (AMOLED) displays the asleep face is a separate minimal drawing.
     function draw(
         dc as Dc,
         hour as Number,
@@ -429,6 +464,8 @@ class RingRenderer {
         drawCenter(dc, cx, cy);
     }
 
+    // Asleep face for AMOLED displays: black background with only the light-gray hour and
+    // minute hands, to limit lit pixels and burn-in.
     private function drawBurnInProtectedFace(
         dc as Dc,
         hour as Number,
@@ -458,6 +495,7 @@ class RingRenderer {
             (minute / 60.0) * 360.0, _minuteHandLength);
     }
 
+    // Compass letters are Fenix 8/9 only; Fenix 7 builds use the empty variant below.
     // Dim cardinal letters sit in the band between the clock face and the
     // altitude ring, with their tops pointing outward like a compass rose.
     (:live_compass)
@@ -470,16 +508,20 @@ class RingRenderer {
         }
     }
 
+    // Fenix 7 variant: no compass letters.
     (:no_compass)
     private function drawCompassRose(dc as Dc) as Void {
     }
 
+    // Draws the current heading as whole degrees (0-359, no cardinal) under the 12 o'clock block.
     private function drawHeadingReadout(dc as Dc, degrees as Float) as Void {
         var heading = degrees.toNumber() % 360;
         drawDialText(dc, _cx, _headingY, _readoutFont as VectorFont,
             heading.toString() + "°", _MUTED, _readoutFontHeight);
     }
 
+    // Draws the case rings: fills the clock face black (masking the pointer bases), then
+    // outlines the clock face and the inner edge of the altitude ring.
     private function drawCaseRings(dc as Dc, cx as Float, cy as Float) as Void {
         dc.setColor(_BACKGROUND, _BACKGROUND);
         dc.fillCircle(cx, cy, _clockFaceRadius);
@@ -489,6 +531,7 @@ class RingRenderer {
         dc.drawCircle(cx, cy, _clockFaceRadius);
     }
 
+    // Draws the 100 altitude ticks and the ten radial labels for the active range and unit.
     private function drawAltitudeScale(
         dc as Dc,
         altitude as AltitudeModel,
@@ -530,6 +573,8 @@ class RingRenderer {
         }
     }
 
+    // Formats one altitude label: the number, with an "m" suffix for metric (feet labels carry
+    // no unit text; the readout shows the unit).
     static function formatAltitudeTick(altitude as Number, units as String) as String {
         var value = altitude;
         var suffix = "";
@@ -540,6 +585,9 @@ class RingRenderer {
         return value.toString() + suffix;
     }
 
+    // Draws text along a circle of the given radius, centered at clockwiseDegrees (0 = 12
+    // o'clock, increasing clockwise), with the glyph tops pointing outward. drawRadialText
+    // measures angles counter-clockwise from 3 o'clock, hence the 90 - degrees conversion.
     private function drawRadialLabel(
         dc as Dc,
         cx as Float,
@@ -563,6 +611,8 @@ class RingRenderer {
         );
     }
 
+    // Draws the 12 o'clock split block marker, the 59 minute/hour ticks from the cached
+    // quadrilaterals, and the even-hour numerals (12, 2, 4, 6, 8, 10).
     private function drawDialIndices(dc as Dc) as Void {
         var mark;
         var tickCoordinates = _dialTickCoordinates;
@@ -615,6 +665,7 @@ class RingRenderer {
         }
     }
 
+    // Draws the minute hand; its angle includes the seconds so it moves smoothly.
     private function drawMinuteHand(
         dc as Dc,
         cx as Float,
@@ -628,6 +679,7 @@ class RingRenderer {
             _radius * _MINUTE_HAND_HALF_WIDTH, handAccentColor);
     }
 
+    // Draws the hour hand on a 12-hour dial; its angle includes minutes and seconds.
     private function drawHourHand(
         dc as Dc,
         cx as Float,
@@ -643,6 +695,7 @@ class RingRenderer {
             _radius * _HOUR_HAND_HALF_WIDTH, handAccentColor);
     }
 
+    // Draws the thin red second hand with a short white tip. Only called while awake.
     private function drawSecondHand(
         dc as Dc,
         cx as Float,
@@ -666,6 +719,8 @@ class RingRenderer {
             cy + (alongY * _secondHandLength));
     }
 
+    // Draws the readouts: the date window at 3 o'clock, temperature and altitude on the lower
+    // centerline, and the pressure-trend arrow beside the temperature when a trend is known.
     private function drawWindows(
         dc as Dc,
         temperature as Float?,
@@ -690,6 +745,9 @@ class RingRenderer {
         }
     }
 
+    // Returns the temperature label ("--" when unavailable), converting from Celsius for
+    // Fahrenheit and rounding to a whole degree. The string is cached until the value or unit
+    // changes to avoid rebuilding it on every redraw.
     private function getTemperatureText(temperature as Float?, settings as SummitSettings) as String {
         var isCelsius = settings.isTemperatureCelsius();
         if (!_hasCachedTemperatureLabel
@@ -719,6 +777,7 @@ class RingRenderer {
         return _cachedTemperatureLabel;
     }
 
+    // Returns the day of month as text, cached so the string is rebuilt only when the day changes.
     private function getDateLabel(dayOfMonth as Number) as String {
         if (_cachedDate != dayOfMonth) {
             _cachedDate = dayOfMonth;
@@ -727,6 +786,9 @@ class RingRenderer {
         return _cachedDateLabel;
     }
 
+    // Draws the pressure-trend arrow beside the temperature. Its slope follows the rate of
+    // change (hPa per three hours) and its color encodes the trend: white rising, gray steady,
+    // yellow falling, red falling fast (thresholds +1, -1 and -2 hPa).
     private function drawPressureTrendArrow(
         dc as Dc,
         changeHpaOverThreeHours as Float
@@ -765,6 +827,8 @@ class RingRenderer {
             backY - (perpendicularY * headHalfWidth));
     }
 
+    // Draws a recessed, beveled readout window (outer bevel, then an inset black well). The
+    // date and battery windows share this so they are exactly the same size and style.
     private function drawWindowFrame(
         dc as Dc,
         x as Float,
@@ -801,6 +865,8 @@ class RingRenderer {
             innerX + innerWidth, innerY + innerHeight);
     }
 
+    // Draws the battery gauge in a window mirroring the date window at 9 o'clock: a text-free
+    // bar that shrinks with charge (green, yellow at 20% or less, red at 10% or less).
     private function drawBatteryIndicator(dc as Dc, battery as Float) as Void {
         drawWindowFrame(dc, _batteryWindowX, _dateY, _batteryWindowWidth, _dateHeight);
         var fraction = battery / 100.0;
@@ -825,6 +891,7 @@ class RingRenderer {
             barWidth, _dateHeight - (2.0 * margin));
     }
 
+    // Draws the black center hub with a white outline over the hand roots. Drawn last.
     private function drawCenter(dc as Dc, cx as Float, cy as Float) as Void {
         dc.setColor(_BACKGROUND, _INK);
         dc.fillCircle(cx, cy, _centerHubRadius);
@@ -833,6 +900,9 @@ class RingRenderer {
         dc.drawCircle(cx, cy, _centerHubRadius);
     }
 
+    // Draws a tapered hour/minute hand pointing at the given clockwise angle: a themed-color
+    // outline polygon (root, shoulder, tip) with a smaller white polygon inset on top.
+    // length is from the center to the tip; halfWidth is the half width at the root.
     private function drawClockHand(
         dc as Dc,
         cx as Float,
@@ -890,12 +960,15 @@ class RingRenderer {
         ]);
     }
 
+    // Draws a single line from (cx, cy) at a clockwise angle in degrees, in the current color.
     private function drawHandLine(dc as Dc, cx as Lang.Numeric, cy as Lang.Numeric, degrees as Lang.Numeric, length as Lang.Numeric) as Void {
         var radians = ((degrees - 90.0) * Math.PI) / 180.0;
         dc.drawLine(cx, cy, cx + (Math.cos(radians) * length),
             cy + (Math.sin(radians) * length));
     }
 
+    // Draws the altitude pointer: a filled arc-sector between innerRadius and outerRadius,
+    // centered on the given clockwise angle, with a black center line down its middle.
     private function drawPointer(
         dc as Dc,
         cx as Lang.Numeric,
@@ -946,6 +1019,8 @@ class RingRenderer {
         );
     }
 
+    // Draws the secondary-city pointer: a triangle whose tip touches the clock face edge and
+    // whose wide base sits on the altitude ring's inner edge (points inward).
     private function drawGMTPointer(
         dc as Dc,
         cx as Lang.Numeric,
@@ -974,6 +1049,8 @@ class RingRenderer {
         ]);
     }
 
+    // Draws the green compass pointer at the heading angle: a triangle with its base on the
+    // clock face edge and its tip at the altitude ring's inner edge (points outward).
     private function drawCompassPointer(
         dc as Dc,
         cx as Lang.Numeric,
@@ -1001,6 +1078,8 @@ class RingRenderer {
         ]);
     }
 
+    // Draws text horizontally centered at x and vertically centered at centerY, on the
+    // background color.
     private function drawDialText(
         dc as Dc,
         x as Lang.Numeric,
@@ -1015,6 +1094,7 @@ class RingRenderer {
         dc.drawText(x, y, font, text, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
+    // Same as drawDialText but with a transparent background, for text inside a window frame.
     private function drawWindowText(
         dc as Dc,
         x as Lang.Numeric,

@@ -1,6 +1,7 @@
 import Toybox.Lang;
 import Toybox.WatchUi;
 
+// Top-level on-watch settings menu: Secondary GMT, Temperature units, Altitude units.
 class FaceSettingsMenu extends WatchUi.Menu2 {
     function initialize() {
         Menu2.initialize({:title => "Settings"});
@@ -10,6 +11,7 @@ class FaceSettingsMenu extends WatchUi.Menu2 {
     }
 }
 
+// Opens the submenu for the selected item. Item ids: 0 city, 1 temperature, 2 altitude.
 class FaceSettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
     private var _view as SummitGMTAltimeterView?;
 
@@ -44,6 +46,7 @@ class FaceSettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 }
 
+// Fahrenheit (id 0) or Centigrade (id 1), with focus on the current choice.
 class TemperatureUnitsMenu extends WatchUi.Menu2 {
     function initialize() {
         Menu2.initialize({:title => "Temperature"});
@@ -59,6 +62,7 @@ class TemperatureUnitsMenu extends WatchUi.Menu2 {
     }
 }
 
+// Saves the chosen temperature unit, refreshes the face and closes the menu.
 class TemperatureUnitsMenuDelegate extends WatchUi.Menu2InputDelegate {
     private var _view as SummitGMTAltimeterView?;
 
@@ -82,6 +86,7 @@ class TemperatureUnitsMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 }
 
+// Feet (id 0) or Meters (id 1), with focus on the current choice.
 class AltitudeUnitsMenu extends WatchUi.Menu2 {
     function initialize() {
         Menu2.initialize({:title => "Altitude"});
@@ -97,6 +102,7 @@ class AltitudeUnitsMenu extends WatchUi.Menu2 {
     }
 }
 
+// Saves the chosen altitude unit, refreshes the face and closes the menu.
 class AltitudeUnitsMenuDelegate extends WatchUi.Menu2InputDelegate {
     private var _view as SummitGMTAltimeterView?;
 

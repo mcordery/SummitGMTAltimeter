@@ -1,6 +1,7 @@
 import Toybox.Lang;
 import Toybox.WatchUi;
 
+// City picker: "Off" (id -1) followed by every city, with the current choice focused.
 class GmtCityMenu extends WatchUi.Menu2 {
     function initialize() {
         Menu2.initialize({:title => "Secondary GMT"});
@@ -23,6 +24,7 @@ class GmtCityMenu extends WatchUi.Menu2 {
     }
 }
 
+// Saves the chosen secondary city, refreshes the face and closes the menu.
 class GmtCityMenuDelegate extends WatchUi.Menu2InputDelegate {
     private var _view as SummitGMTAltimeterView?;
 

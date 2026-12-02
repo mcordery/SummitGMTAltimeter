@@ -1,6 +1,8 @@
 import Toybox.Application;
 import Toybox.Lang;
 
+//! Test hook that lets the simulator show a fixed altitude (18,100 ft) without a real sensor.
+//! The override is compiled out of release builds.
 class SimulatorScenario {
     static function isEnabled() as Boolean {
         var value = Application.Properties.getValue("SimulatorScenarioEnabled");
@@ -15,11 +17,13 @@ class SimulatorScenario {
         Application.Properties.setValue("SimulatorScenarioEnabled", value);
     }
 
+    // The scenario altitude in meters (about 18,100 ft, which selects the 10-20K ft range).
     static function getAltitudeMeters() as Float {
         return 5516.88;
     }
 
-    // Release builds never apply the override, even if the property is set.
+    // Debug builds only: the fixed altitude in meters when the scenario property is on, else
+    // null so the real sensor reading is used.
     (:debug)
     static function getOverrideAltitudeMeters() as Float? {
         if (isEnabled()) {
@@ -28,6 +32,7 @@ class SimulatorScenario {
         return null;
     }
 
+    // Release builds never apply the override, even if the property is set.
     (:release)
     static function getOverrideAltitudeMeters() as Float? {
         return null;

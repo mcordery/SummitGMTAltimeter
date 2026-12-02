@@ -1,7 +1,8 @@
 import Toybox.Application;
 import Toybox.Lang;
 
-//! Loads the numeric choices used by the Connect IQ settings resources.
+//! Reads and writes the user's settings (stored as Application.Properties) and keeps a typed
+//! in-memory copy. Out-of-range or non-numeric stored values fall back to defaults.
 class SummitSettings {
     private var _secondaryCityIndex as Number = -1;
     private var _temperatureUnitsIndex as Number = 0;
@@ -12,6 +13,7 @@ class SummitSettings {
         refresh();
     }
 
+    // Re-reads every property; called at startup and when settings change.
     function refresh() as Void {
         _secondaryCityIndex = readSecondaryCityIndex();
         _temperatureUnitsIndex = readNumber("TemperatureUnits");
@@ -19,10 +21,12 @@ class SummitSettings {
         _pointerThemeIndex = readNumber("PointerTheme");
     }
 
+    // Selected secondary city as an index into the city table, or -1 for Off (the default).
     function getSecondaryCityIndex() as Number {
         return _secondaryCityIndex;
     }
 
+    // Persists the secondary city (-1 = Off, otherwise a valid city index; throws otherwise).
     function setSecondaryCityIndex(index as Number) as Void {
         var cityCount = new GMTModel().getCityCount();
         if ((index < -1) || (index >= cityCount)) {
@@ -33,6 +37,7 @@ class SummitSettings {
         _secondaryCityIndex = index;
     }
 
+    // Persists the temperature unit: 0 = Fahrenheit, 1 = Celsius (throws otherwise).
     function setTemperatureUnits(index as Number) as Void {
         if ((index != 0) && (index != 1)) {
             throw new Lang.InvalidValueException("Temperature unit index must be 0 or 1");
@@ -42,6 +47,7 @@ class SummitSettings {
         _temperatureUnitsIndex = index;
     }
 
+    // Persists the altitude unit: 0 = feet, 1 = meters (throws otherwise).
     function setAltitudeUnits(index as Number) as Void {
         if ((index != 0) && (index != 1)) {
             throw new Lang.InvalidValueException("Altitude unit index must be 0 or 1");
@@ -73,6 +79,7 @@ class SummitSettings {
         return _altitudeUnitsIndex == 1;
     }
 
+    // Pointer theme color used for the hand outlines: 0 amber (default), 1 cyan, 2 off-white.
     function getGMTColor() as Number {
         if (_pointerThemeIndex == 1) {
             return 0x28C8D8;
@@ -82,6 +89,7 @@ class SummitSettings {
         return 0xFF7A00;
     }
 
+    // Reads a numeric property, defaulting to 0 when it is missing or not a number.
     private function readNumber(key as String) as Number {
         var value = Application.Properties.getValue(key);
         if ((value == null) || !(value instanceof Lang.Number)) {
@@ -90,6 +98,7 @@ class SummitSettings {
         return value as Number;
     }
 
+    // Reads the stored city index, returning -1 (Off) if it is missing or out of range.
     private function readSecondaryCityIndex() as Number {
         var value = Application.Properties.getValue("SecondaryCityIndex");
         if (!(value instanceof Lang.Number)) {
