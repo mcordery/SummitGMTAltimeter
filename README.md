@@ -8,12 +8,28 @@ The local clock hands and altitude scale are shown by default. The face backgrou
 
 The watch-face settings menu provides selections for Secondary GMT, Temperature units (Fahrenheit or Centigrade), and Altitude units (feet or meters). When meters are selected, the altitude ring auto-ranges across 0–3,000 m, 3,000–6,000 m, and 6,000–9,000 m, labeling each range in 300 m increments, with hysteresis at each boundary and a pointer clamped to 0–9,000 m. The configurable pointer color theme also sets the colored outline of the gradually tapered, white-interior hour and minute hands, which end in a sharp point. The minute hand reaches close to the minute ticks, while the hour hand reaches close to the inner extent of the hour numerals. Flightline uses amber, Arctic uses cyan, and Monochrome uses off-white. The red second hand has a short white tip. The clock track uses flat-ended minute bars, a split 12 o'clock index, and stronger five- and quarter-hour marks; the hour numerals use a bold sans-serif font. The secondary-city pointer is **Off** by default; choose a city to show its DST-aware time and three-letter code. A green compass pointer is available on Fēnix 8/9 builds. The pressure arrow appears only when the watch has sufficient pressure-history samples; unavailable weather or sensor values are omitted rather than fabricated.
 
+## Screenshots
+
+Simulator renders of the current build, one per watch family.
+
+**Fēnix 7 Pro** (260 px MIP). The secondary city is off by default, so there is no secondary-city pointer. The Fēnix 7 build has no live compass, so there is no compass pointer or compass letters either.
+
+![Fēnix 7 Pro simulator screenshot](docs/images/fenix7.png)
+
+**Fēnix 8 47mm** (454 px AMOLED), with the compass pointer enabled (heading 0°), the dim compass letters, and the degree readout. The secondary city is off by default, so there is no secondary-city pointer.
+
+![Fēnix 8 47mm simulator screenshot with compass pointer](docs/images/fenix8.png)
+
+**Fēnix 9 Pro 51mm** (466 px AMOLED), with the green compass pointer and the secondary city set to Tokyo (yellow AM pointer, `TYO` code).
+
+![Fēnix 9 Pro 51mm simulator screenshot with compass and Tokyo secondary-city pointers](docs/images/fenix9.png)
+
 ## Reading the face
 
 - **Time:** the white hands with a colored outline show local hours and minutes; the thin red hand shows seconds.
 - **Altitude:** the outer ring is the altitude scale, and its pointer shows current altitude. The ring auto-ranges (0–10,000, 10,000–20,000 and 20,000–30,000 ft, or 0–9,000 m in 3,000 m steps). The digital altitude is shown below the temperature.
 - **Date and battery:** the window at three o'clock shows the day of the month. The matching window at nine o'clock is the battery gauge: a full green bar means full charge, it shortens as charge drops, turns yellow at 20% or less, and turns red at 10% or less. It shows no text.
-- **Secondary city (optional):** choose a city in the settings and a yellow (AM) or red (PM) triangle between the clock face and the altitude ring points to that city's time on the 12-hour dial, with its three-letter code. On Fēnix 8/9 a green triangle marks compass heading.
+- **Secondary city (optional):** choose a city in the settings and a yellow (AM) or red (PM) triangle between the clock face and the altitude ring points to that city's time on the 12-hour dial, with its three-letter code. On Fēnix 8/9 a green triangle marks compass heading, with dim N/NE/E/SE/S/SW/W/NW letters in the same band and the heading in degrees below the 12.
 - **Pressure trend:** a small arrow beside the temperature shows rising, steady or falling pressure once enough history is available.
 
 To change settings, open the watch-face options in Garmin Connect or on the watch: Secondary GMT, Temperature units, Altitude units, and the pointer color theme.

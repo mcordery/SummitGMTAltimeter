@@ -12,6 +12,8 @@ class RingRenderer {
     private const _SECOND_HAND_TIP_LENGTH = 0.18;
     private const _ALTITUDE = 0xD6B65F;
     private const _COMPASS = 0x00FF00;
+    (:live_compass) private const _COMPASS_DIM = 0x7A7A7A;
+    (:live_compass) private const _COMPASS_LABELS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
     private const _GMT_AM = 0xFFFF00;
     private const _GMT_PM = 0xFF0000;
     private const _ALTITUDE_INNER_RADIUS = 0.82;
@@ -396,6 +398,8 @@ class RingRenderer {
         dc.setColor(_BACKGROUND, _BACKGROUND);
         dc.clear();
 
+        drawCompassRose(dc);
+
         if (cityTime != null) {
             var cityHour = cityTime as Float;
             var cityAngle = GMTModel.getPointerAngle(cityHour);
@@ -418,6 +422,9 @@ class RingRenderer {
         drawDialIndices(dc);
         if (cityCode != null) {
             drawCityCode(dc, cityCode as String, compassHeading == null);
+        }
+        if (compassHeading != null) {
+            drawHeadingReadout(dc, compassHeading as Float);
         }
         var handAccentColor = settings.getGMTColor();
         drawHourHand(dc, cx, cy, hour, minute, second, handAccentColor);
@@ -462,6 +469,28 @@ class RingRenderer {
             _hourHandLength);
         drawHandLine(dc, _cx + offsetX, _cy + offsetY,
             (minute / 60.0) * 360.0, _minuteHandLength);
+    }
+
+    // Dim cardinal letters sit in the band between the clock face and the
+    // altitude ring, with their tops pointing outward like a compass rose.
+    (:live_compass)
+    private function drawCompassRose(dc as Dc) as Void {
+        var radius = ((_clockFaceRadius + _altitudeInnerRadius) / 2.0)
+            - (_ringLabelFontHeight * 0.5) + (_radius * 0.012);
+        for (var i = 0; i < 8; i += 1) {
+            drawRadialLabel(dc, _cx, _cy, _altitudeLabelFont as VectorFont,
+                _COMPASS_LABELS[i], i * 45.0, radius, _COMPASS_DIM);
+        }
+    }
+
+    (:no_compass)
+    private function drawCompassRose(dc as Dc) as Void {
+    }
+
+    private function drawHeadingReadout(dc as Dc, degrees as Float) as Void {
+        var heading = degrees.toNumber() % 360;
+        drawDialText(dc, _cx, _cityCodeBelowTwelveY, _readoutFont as VectorFont,
+            heading.toString() + "°", _MUTED, _readoutFontHeight);
     }
 
     private function drawCityCode(
