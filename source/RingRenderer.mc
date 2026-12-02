@@ -5,25 +5,21 @@ import Toybox.Math;
 //! Draws all static rings and the analog display in one pass. The second hand is
 //! omitted in low-power mode; the system refreshes the rest of the face once/minute.
 class RingRenderer {
-    private const _BACKGROUND = 0x050505;
+    private const _BACKGROUND = 0x000000;
     private const _INK = 0xFFFFFF;
     private const _MUTED = 0x858585;
     private const _SECONDS = 0xE33A32;
-    private const _HAND_RECESS = 0xE8E8E8;
-    private const _HAND_HIGHLIGHT = 0xFAFAFA;
-    private const _HAND_INSET_SHADOW = 0xD8D8D8;
-    private const _HAND_CAST_SHADOW = 0x202020;
-    private const _HAND_INSET_SHADE_OFFSET = 0.004;
-    private const _HAND_CAST_SHADOW_OFFSET = 0.003;
+    private const _SECOND_HAND_TIP_LENGTH = 0.18;
     private const _ALTITUDE = 0xD6B65F;
     private const _COMPASS = 0x00FF00;
     private const _GMT_AM = 0xFFFF00;
     private const _GMT_PM = 0xFF0000;
     private const _ALTITUDE_INNER_RADIUS = 0.84;
-    private const _HAND_BASE_HALF_WIDTH = 0.04;
-    private const _HAND_HUB_HALF_WIDTH_RATIO = 0.008;
-    private const _HOUR_HAND_TIP_HALF_WIDTH = 0.032;
-    private const _MINUTE_HAND_TIP_HALF_WIDTH = 0.03;
+    private const _HOUR_HAND_HALF_WIDTH = 0.055;
+    private const _MINUTE_HAND_HALF_WIDTH = 0.050;
+    private const _HAND_SHOULDER_WIDTH_RATIO = 0.68;
+    private const _HAND_BORDER_WIDTH = 0.008;
+    private const _HAND_TIP_LENGTH = 0.032;
     private var _layoutInitialized as Boolean;
     private var _staticLabelsInitialized as Boolean;
     private var _layoutWidth as Number;
@@ -42,24 +38,6 @@ class RingRenderer {
     private var _hourHandLength as Float;
     private var _minuteHandLength as Float;
     private var _secondHandLength as Float;
-    private var _handBaseHalfWidth as Float;
-    private var _handHubHalfWidth as Float;
-    private var _handCastShadowOffset as Float;
-    private var _handInsetShadeOffset as Float;
-    private var _handHubRadius as Float;
-    private var _handBaseRadius as Float;
-    private var _handHeadBaseOffset as Float;
-    private var _insetStartRadius as Float;
-    private var _insetBaseRadius as Float;
-    private var _insetHeadBaseOffset as Float;
-    private var _insetTipOffset as Float;
-    private var _insetHighlightStartOffset as Float;
-    private var _insetHighlightEndOffset as Float;
-    private var _insetStartHalfWidth as Float;
-    private var _insetBaseHalfWidth as Float;
-    private var _insetHeadHalfWidth as Float;
-    private var _hourHandTipHalfWidth as Float;
-    private var _minuteHandTipHalfWidth as Float;
     private var _dateX as Float;
     private var _dateY as Float;
     private var _dateWidth as Float;
@@ -91,12 +69,12 @@ class RingRenderer {
     private var _readoutFont as VectorFont?;
     private var _cityCodeFont as VectorFont?;
     private var _dialNumeralFontHeight as Number;
+    private var _ringLabelFontHeight as Number;
     private var _readoutFontHeight as Number;
     private var _cityCodeFontHeight as Number;
     private var _altitudeTickCoordinates as Array<Float>;
     private var _altitudeTickPenWidths as Array<Number>;
     private var _dialTickCoordinates as Array<Float>;
-    private var _dialTickPenWidths as Array<Number>;
     private var _dialNumeralCoordinates as Array<Float>;
     private var _altitudeLabelDegrees as Array<Float>;
     private var _altitudeFeetLowLabels as Array<String>;
@@ -135,24 +113,6 @@ class RingRenderer {
         _hourHandLength = 0.0;
         _minuteHandLength = 0.0;
         _secondHandLength = 0.0;
-        _handBaseHalfWidth = 0.0;
-        _handHubHalfWidth = 0.0;
-        _handCastShadowOffset = 0.0;
-        _handInsetShadeOffset = 0.0;
-        _handHubRadius = 0.0;
-        _handBaseRadius = 0.0;
-        _handHeadBaseOffset = 0.0;
-        _insetStartRadius = 0.0;
-        _insetBaseRadius = 0.0;
-        _insetHeadBaseOffset = 0.0;
-        _insetTipOffset = 0.0;
-        _insetHighlightStartOffset = 0.0;
-        _insetHighlightEndOffset = 0.0;
-        _insetStartHalfWidth = 0.0;
-        _insetBaseHalfWidth = 0.0;
-        _insetHeadHalfWidth = 0.0;
-        _hourHandTipHalfWidth = 0.0;
-        _minuteHandTipHalfWidth = 0.0;
         _dateX = 0.0;
         _dateY = 0.0;
         _dateWidth = 0.0;
@@ -180,6 +140,7 @@ class RingRenderer {
         _twelveBlockWidth = 0.0;
         _twelveBlockHeight = 0.0;
         _dialNumeralFontHeight = 0;
+        _ringLabelFontHeight = 0;
         _readoutFontHeight = 0;
         _cityCodeFontHeight = 0;
         _readoutFont = null;
@@ -187,7 +148,6 @@ class RingRenderer {
         _altitudeTickCoordinates = [];
         _altitudeTickPenWidths = [];
         _dialTickCoordinates = [];
-        _dialTickPenWidths = [];
         _dialNumeralCoordinates = [];
         _altitudeLabelDegrees = [];
         _altitudeFeetLowLabels = [];
@@ -229,32 +189,14 @@ class RingRenderer {
         _altitudeInnerRadius = _radius * _ALTITUDE_INNER_RADIUS;
         _clockFaceRadius = _radius * 0.72;
         _altitudeLabelRadius = _radius * 0.90;
-        _altitudePointerHalfWidth = _radius * 0.048;
+        _altitudePointerHalfWidth = _radius * 0.053;
         _gmtPointerHalfWidth = (_altitudeInnerRadius - _clockFaceRadius) / Math.sqrt(3.0);
         _centerHubRadius = _radius * 0.07;
-        _hourHandLength = _radius * 0.52;
-        _minuteHandLength = _radius * 0.655;
+        _hourHandLength = _radius * 0.42;
+        _minuteHandLength = _radius * 0.64;
         _secondHandLength = _radius * 0.62;
-        _handBaseHalfWidth = _radius * _HAND_BASE_HALF_WIDTH;
-        _handHubHalfWidth = _radius * _HAND_HUB_HALF_WIDTH_RATIO;
-        _handCastShadowOffset = _radius * _HAND_CAST_SHADOW_OFFSET;
-        _handInsetShadeOffset = _radius * _HAND_INSET_SHADE_OFFSET;
-        _handHubRadius = _radius * 0.025;
-        _handBaseRadius = _radius * 0.12;
-        _handHeadBaseOffset = _radius * 0.05;
-        _insetStartRadius = _radius * 0.055;
-        _insetBaseRadius = _radius * 0.14;
-        _insetHeadBaseOffset = _radius * 0.075;
-        _insetTipOffset = _radius * 0.025;
-        _insetHighlightStartOffset = _radius * 0.01;
-        _insetHighlightEndOffset = _radius * 0.015;
-        _insetStartHalfWidth = _radius * 0.012;
-        _insetBaseHalfWidth = _radius * 0.024;
-        _insetHeadHalfWidth = _radius * 0.022;
-        _hourHandTipHalfWidth = _radius * _HOUR_HAND_TIP_HALF_WIDTH;
-        _minuteHandTipHalfWidth = _radius * _MINUTE_HAND_TIP_HALF_WIDTH;
-        _dateWidth = _radius * 0.30;
-        _dateHeight = _radius * 0.24;
+        _dateWidth = _radius * 0.22;
+        _dateHeight = _radius * 0.16;
         _dateX = _cx + (_radius * 0.50) - (_dateWidth / 2.0);
         _dateY = _cy - (_dateHeight / 2.0);
         _dateCenterX = _dateX + (_dateWidth / 2.0);
@@ -308,10 +250,10 @@ class RingRenderer {
         _cityCodeFontHeight = Graphics.getFontHeight(_cityCodeFont as VectorFont);
         _cityCodeAboveTemperatureY = _temperatureCenterY
             - (_readoutFontHeight * 1.35);
-        _twelveBlockWidth = _radius * 0.05;
+        _twelveBlockWidth = _radius * 0.10;
         _twelveBlockX = _cx - (_twelveBlockWidth / 2.0);
-        _twelveBlockY = _cy - (_radius * 0.72);
-        _twelveBlockHeight = _radius * 0.09;
+        _twelveBlockY = _cy - (_radius * 0.70);
+        _twelveBlockHeight = _radius * 0.08;
 
         var ringLabelFont = Graphics.getVectorFont({
             :face => ["RobotoCondensedRegular", "RobotoRegular", "Swiss721Regular"],
@@ -321,9 +263,10 @@ class RingRenderer {
             throw new Lang.InvalidValueException("No vector font available for radial scale labels");
         }
         _ringLabelFont = ringLabelFont as VectorFont;
+        _ringLabelFontHeight = Graphics.getFontHeight(_ringLabelFont as VectorFont);
 
         var dialNumeralFont = Graphics.getVectorFont({
-            :face => ["RobotoRegular", "Swiss721Regular"],
+            :face => ["Swiss721Bold", "RobotoBold", "RobotoRegular"],
             :size => scaledFontSize(22)
         });
         if (dialNumeralFont == null) {
@@ -375,27 +318,39 @@ class RingRenderer {
 
     private function cacheDialTicksAndNumerals() as Void {
         var tickCoordinates = [];
-        var tickPenWidths = [];
         var mark;
         for (mark = 1; mark < 60; mark += 1) {
             var radians = ((mark * 6.0 - 90.0) * Math.PI) / 180.0;
             var cos = Math.cos(radians);
             var sin = Math.sin(radians);
             var innerRadius = _radius * 0.70;
-            var outerRadius = _radius * 0.675;
+            var outerRadius = _radius * 0.682;
             var penWidth = 1;
             if ((mark % 5) == 0) {
-                outerRadius = _radius * 0.645;
+                outerRadius = _radius * 0.65;
+                penWidth = 3;
+            }
+            if ((mark % 15) == 0) {
+                outerRadius = _radius * 0.635;
                 penWidth = 4;
             }
-            tickCoordinates.add(_cx + (cos * innerRadius));
-            tickCoordinates.add(_cy + (sin * innerRadius));
-            tickCoordinates.add(_cx + (cos * outerRadius));
-            tickCoordinates.add(_cy + (sin * outerRadius));
-            tickPenWidths.add(penWidth);
+            var halfWidth = scaledPenWidth(penWidth) / 2.0;
+            var sideX = -sin;
+            var sideY = cos;
+            var innerX = _cx + (cos * innerRadius);
+            var innerY = _cy + (sin * innerRadius);
+            var outerX = _cx + (cos * outerRadius);
+            var outerY = _cy + (sin * outerRadius);
+            tickCoordinates.add(innerX + (sideX * halfWidth));
+            tickCoordinates.add(innerY + (sideY * halfWidth));
+            tickCoordinates.add(outerX + (sideX * halfWidth));
+            tickCoordinates.add(outerY + (sideY * halfWidth));
+            tickCoordinates.add(outerX - (sideX * halfWidth));
+            tickCoordinates.add(outerY - (sideY * halfWidth));
+            tickCoordinates.add(innerX - (sideX * halfWidth));
+            tickCoordinates.add(innerY - (sideY * halfWidth));
         }
         _dialTickCoordinates = tickCoordinates;
-        _dialTickPenWidths = tickPenWidths;
 
         var numeralCoordinates = [];
         var numeralIndex;
@@ -497,15 +452,18 @@ class RingRenderer {
         if (cityCode != null) {
             drawCityCode(dc, cityCode as String, compassHeading == null);
         }
-        drawHourHand(dc, cx, cy, hour, minute, second);
-        drawMinuteHand(dc, cx, cy, minute, second);
+        var handAccentColor = settings.getGMTColor();
+        drawHourHand(dc, cx, cy, hour, minute, second, handAccentColor);
+        drawMinuteHand(dc, cx, cy, minute, second, handAccentColor);
         if (awake) {
             drawSecondHand(dc, cx, cy, second);
         }
         if (altitude.hasAltitude()) {
+            var altitudeTickOuterRadius = _altitudeInnerRadius + (_radius * 0.05);
+            var altitudePointerOuterRadius = _outerRadius - (1.5 * _scale);
             drawPointer(dc, cx, cy, altitude.getPointerFraction() * 360.0,
-                _altitudeInnerRadius, _outerRadius, _altitudePointerHalfWidth,
-                _ALTITUDE);
+                altitudeTickOuterRadius, altitudePointerOuterRadius,
+                _altitudePointerHalfWidth, _ALTITUDE);
         }
         drawCenter(dc, cx, cy);
     }
@@ -631,23 +589,37 @@ class RingRenderer {
     private function drawDialIndices(dc as Dc) as Void {
         var mark;
         var tickCoordinates = _dialTickCoordinates;
-        var tickPenWidths = _dialTickPenWidths;
         dc.setColor(_INK, _BACKGROUND);
-        dc.fillRectangle(
-            _twelveBlockX,
-            _twelveBlockY,
-            _twelveBlockWidth,
-            _twelveBlockHeight
-        );
+        var indexGap = scaledPenWidth(1) / 2.0;
+        var indexBevel = _twelveBlockWidth * 0.14;
+        var indexBottom = _twelveBlockY + _twelveBlockHeight;
+        var indexRight = _twelveBlockX + _twelveBlockWidth;
+        dc.fillPolygon([
+            [_twelveBlockX, _twelveBlockY],
+            [_cx - indexGap, _twelveBlockY],
+            [_cx - indexGap, indexBottom],
+            [_twelveBlockX + indexBevel, indexBottom],
+            [_twelveBlockX, indexBottom - indexBevel]
+        ]);
+        dc.fillPolygon([
+            [_cx + indexGap, _twelveBlockY],
+            [indexRight, _twelveBlockY],
+            [indexRight, indexBottom - indexBevel],
+            [indexRight - indexBevel, indexBottom],
+            [_cx + indexGap, indexBottom]
+        ]);
+        dc.setColor(_BACKGROUND, _BACKGROUND);
+        dc.setPenWidth(scaledPenWidth(1));
+        dc.drawLine(_cx, _twelveBlockY + _scale, _cx, indexBottom);
+        dc.setColor(_INK, _BACKGROUND);
         for (mark = 0; mark < 59; mark += 1) {
-            var coordinateIndex = mark * 4;
-            dc.setPenWidth(scaledPenWidth(tickPenWidths[mark]));
-            dc.drawLine(
-                tickCoordinates[coordinateIndex],
-                tickCoordinates[coordinateIndex + 1],
-                tickCoordinates[coordinateIndex + 2],
-                tickCoordinates[coordinateIndex + 3]
-            );
+            var coordinateIndex = mark * 8;
+            dc.fillPolygon([
+                [tickCoordinates[coordinateIndex], tickCoordinates[coordinateIndex + 1]],
+                [tickCoordinates[coordinateIndex + 2], tickCoordinates[coordinateIndex + 3]],
+                [tickCoordinates[coordinateIndex + 4], tickCoordinates[coordinateIndex + 5]],
+                [tickCoordinates[coordinateIndex + 6], tickCoordinates[coordinateIndex + 7]]
+            ]);
         }
 
         var numeralFont = _dialNumeralFont as VectorFont;
@@ -671,11 +643,12 @@ class RingRenderer {
         cx as Float,
         cy as Float,
         minute as Number,
-        second as Number
+        second as Number,
+        handAccentColor as Number
     ) as Void {
         var minuteAngle = ((minute + (second / 60.0)) / 60.0) * 360.0;
-        drawSwordHand(dc, cx, cy, _radius, minuteAngle, _minuteHandLength,
-            _handBaseHalfWidth, _minuteHandTipHalfWidth);
+        drawClockHand(dc, cx, cy, minuteAngle, _minuteHandLength,
+            _radius * _MINUTE_HAND_HALF_WIDTH, handAccentColor);
     }
 
     private function drawHourHand(
@@ -684,12 +657,13 @@ class RingRenderer {
         cy as Float,
         hour as Number,
         minute as Number,
-        second as Number
+        second as Number,
+        handAccentColor as Number
     ) as Void {
         var hourAngle = ((((hour % 12) * 3600.0) + (minute * 60.0) + second)
             / 43200.0) * 360.0;
-        drawSwordHand(dc, cx, cy, _radius, hourAngle, _hourHandLength,
-            _handBaseHalfWidth, _hourHandTipHalfWidth);
+        drawClockHand(dc, cx, cy, hourAngle, _hourHandLength,
+            _radius * _HOUR_HAND_HALF_WIDTH, handAccentColor);
     }
 
     private function drawSecondHand(
@@ -698,9 +672,21 @@ class RingRenderer {
         cy as Float,
         second as Number
     ) as Void {
+        var degrees = (second / 60.0) * 360.0;
+        var redLength = _secondHandLength * (1.0 - _SECOND_HAND_TIP_LENGTH);
+        var radians = ((degrees - 90.0) * Math.PI) / 180.0;
+        var alongX = Math.cos(radians);
+        var alongY = Math.sin(radians);
+        var tipStartX = cx + (alongX * redLength);
+        var tipStartY = cy + (alongY * redLength);
+
         dc.setColor(_SECONDS, _BACKGROUND);
         dc.setPenWidth(scaledPenWidth(2));
-        drawHandLine(dc, cx, cy, (second / 60.0) * 360.0, _secondHandLength);
+        drawHandLine(dc, cx, cy, degrees, redLength);
+        dc.setColor(_INK, _BACKGROUND);
+        dc.drawLine(tipStartX, tipStartY,
+            cx + (alongX * _secondHandLength),
+            cy + (alongY * _secondHandLength));
     }
 
     private function drawWindows(
@@ -711,29 +697,41 @@ class RingRenderer {
         pressureChangeHpa as Float?,
         settings as SummitSettings
     ) as Void {
-        dc.setColor(0x292929, 0x292929);
+        dc.setColor(0x454545, 0x454545);
         dc.fillRectangle(_dateX, _dateY, _dateWidth, _dateHeight);
-        dc.setPenWidth(scaledPenWidth(1));
-        dc.setColor(_MUTED, _BACKGROUND);
-        dc.drawRectangle(_dateX, _dateY, _dateWidth, _dateHeight);
+        var bevelWidth = scaledPenWidth(1);
+        dc.setPenWidth(bevelWidth);
+        dc.setColor(0x080808, _BACKGROUND);
+        dc.drawLine(_dateX, _dateY, _dateX + _dateWidth, _dateY);
+        dc.drawLine(_dateX, _dateY, _dateX, _dateY + _dateHeight);
+        dc.setColor(0xA0A0A0, _BACKGROUND);
+        dc.drawLine(_dateX, _dateY + _dateHeight,
+            _dateX + _dateWidth, _dateY + _dateHeight);
+        dc.drawLine(_dateX + _dateWidth, _dateY,
+            _dateX + _dateWidth, _dateY + _dateHeight);
 
-        dc.setColor(0x101010, _BACKGROUND);
-        var inset = _scale;
-        dc.drawLine(_dateX + inset, _dateY + inset,
-            _dateX + _dateWidth - inset, _dateY + inset);
-        dc.drawLine(_dateX + inset, _dateY + inset,
-            _dateX + inset, _dateY + _dateHeight - inset);
-        dc.setColor(0x454545, _BACKGROUND);
-        dc.drawLine(_dateX + inset, _dateY + _dateHeight - inset,
-            _dateX + _dateWidth - inset, _dateY + _dateHeight - inset);
-        dc.drawLine(_dateX + _dateWidth - inset, _dateY + inset,
-            _dateX + _dateWidth - inset, _dateY + _dateHeight - inset);
+        var inset = bevelWidth * 2;
+        var innerX = _dateX + inset;
+        var innerY = _dateY + inset;
+        var innerWidth = _dateWidth - (inset * 2);
+        var innerHeight = _dateHeight - (inset * 2);
+        dc.setColor(_BACKGROUND, _BACKGROUND);
+        dc.fillRectangle(innerX, innerY, innerWidth, innerHeight);
+        dc.setPenWidth(bevelWidth);
+        dc.setColor(0x000000, _BACKGROUND);
+        dc.drawLine(innerX, innerY, innerX + innerWidth, innerY);
+        dc.drawLine(innerX, innerY, innerX, innerY + innerHeight);
+        dc.setColor(0x505050, _BACKGROUND);
+        dc.drawLine(innerX, innerY + innerHeight,
+            innerX + innerWidth, innerY + innerHeight);
+        dc.drawLine(innerX + innerWidth, innerY,
+            innerX + innerWidth, innerY + innerHeight);
 
         drawDialText(dc, _cx, _temperatureCenterY,
             _readoutFont as VectorFont, getTemperatureText(temperature, settings), _INK,
             _readoutFontHeight);
-        drawWindowText(dc, _dateCenterX, _cy, _readoutFont as VectorFont,
-            getDateLabel(dayOfMonth), _readoutFontHeight);
+        drawWindowText(dc, _dateCenterX, _cy, _ringLabelFont as VectorFont,
+            getDateLabel(dayOfMonth), _ringLabelFontHeight);
 
         drawDialText(dc, _cx, _altitudeCenterY, _readoutFont as VectorFont,
             altitude.getAltitudeLabel(settings.isAltitudeMetric()), _INK,
@@ -880,128 +878,61 @@ class RingRenderer {
         dc.drawCircle(cx, cy, _centerHubRadius);
     }
 
-    private function drawSwordHand(
-        dc as Dc,
-        cx as Float,
-        cy as Float,
-        radius as Float,
-        degrees as Float,
-        length as Float,
-        baseHalfWidth as Float,
-        headHalfWidth as Float
-    ) as Void {
-        drawSwordHandShape(dc, cx, cy, degrees, length, baseHalfWidth,
-            headHalfWidth, -_handCastShadowOffset,
-            _handCastShadowOffset, _HAND_CAST_SHADOW);
-        drawSwordHandShape(dc, cx, cy, degrees, length, baseHalfWidth,
-            headHalfWidth, 0.0, 0.0, _INK);
-        drawSwordHandInset(dc, cx, cy, degrees, length);
-    }
-
-    private function drawSwordHandShape(
+    private function drawClockHand(
         dc as Dc,
         cx as Float,
         cy as Float,
         degrees as Float,
         length as Float,
-        baseHalfWidth as Float,
-        headHalfWidth as Float,
-        offsetX as Float,
-        offsetY as Float,
-        color as Number
+        halfWidth as Float,
+        handAccentColor as Number
     ) as Void {
         var radians = ((degrees - 90.0) * Math.PI) / 180.0;
         var alongX = Math.cos(radians);
         var alongY = Math.sin(radians);
         var sideX = -alongY;
         var sideY = alongX;
-        var hubRadius = _handHubRadius;
-        var baseRadius = _handBaseRadius;
-        var headBaseRadius = length - _handHeadBaseOffset;
-        var hubX = cx + (alongX * hubRadius) + offsetX;
-        var hubY = cy + (alongY * hubRadius) + offsetY;
-        var baseX = cx + (alongX * baseRadius) + offsetX;
-        var baseY = cy + (alongY * baseRadius) + offsetY;
-        var headBaseX = cx + (alongX * headBaseRadius) + offsetX;
-        var headBaseY = cy + (alongY * headBaseRadius) + offsetY;
-        var tipX = cx + (alongX * length) + offsetX;
-        var tipY = cy + (alongY * length) + offsetY;
+        var rootRadius = _radius * 0.035;
+        var shoulderRadius = length - (_radius * _HAND_TIP_LENGTH);
+        var shoulderHalfWidth = halfWidth * _HAND_SHOULDER_WIDTH_RATIO;
+        var rootX = cx + (alongX * rootRadius);
+        var rootY = cy + (alongY * rootRadius);
+        var shoulderX = cx + (alongX * shoulderRadius);
+        var shoulderY = cy + (alongY * shoulderRadius);
+        var tipX = cx + (alongX * length);
+        var tipY = cy + (alongY * length);
+        var borderWidth = _radius * _HAND_BORDER_WIDTH;
 
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(handAccentColor, Graphics.COLOR_TRANSPARENT);
         dc.fillPolygon([
-            [hubX + (sideX * _handHubHalfWidth), hubY + (sideY * _handHubHalfWidth)],
-            [baseX + (sideX * baseHalfWidth), baseY + (sideY * baseHalfWidth)],
-            [headBaseX + (sideX * headHalfWidth), headBaseY + (sideY * headHalfWidth)],
+            [rootX + (sideX * halfWidth), rootY + (sideY * halfWidth)],
+            [shoulderX + (sideX * shoulderHalfWidth), shoulderY + (sideY * shoulderHalfWidth)],
             [tipX, tipY],
-            [headBaseX - (sideX * headHalfWidth), headBaseY - (sideY * headHalfWidth)],
-            [baseX - (sideX * baseHalfWidth), baseY - (sideY * baseHalfWidth)],
-            [hubX - (sideX * _handHubHalfWidth), hubY - (sideY * _handHubHalfWidth)]
-        ]);
-    }
-
-    private function drawSwordHandInset(
-        dc as Dc,
-        cx as Float,
-        cy as Float,
-        degrees as Float,
-        length as Float
-    ) as Void {
-        var radians = ((degrees - 90.0) * Math.PI) / 180.0;
-        var alongX = Math.cos(radians);
-        var alongY = Math.sin(radians);
-        var sideX = -alongY;
-        var sideY = alongX;
-        var insetStartRadius = _insetStartRadius;
-        var insetBaseRadius = _insetBaseRadius;
-        var insetHeadBaseRadius = length - _insetHeadBaseOffset;
-        var insetTipRadius = length - _insetTipOffset;
-        var insetStartHalfWidth = _insetStartHalfWidth;
-        var insetBaseHalfWidth = _insetBaseHalfWidth;
-        var insetHeadHalfWidth = _insetHeadHalfWidth;
-        var startX = cx + (alongX * insetStartRadius);
-        var startY = cy + (alongY * insetStartRadius);
-        var baseX = cx + (alongX * insetBaseRadius);
-        var baseY = cy + (alongY * insetBaseRadius);
-        var headBaseX = cx + (alongX * insetHeadBaseRadius);
-        var headBaseY = cy + (alongY * insetHeadBaseRadius);
-        var tipX = cx + (alongX * insetTipRadius);
-        var tipY = cy + (alongY * insetTipRadius);
-
-        dc.setColor(_HAND_RECESS, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon([
-            [startX + (sideX * insetStartHalfWidth), startY + (sideY * insetStartHalfWidth)],
-            [baseX + (sideX * insetBaseHalfWidth), baseY + (sideY * insetBaseHalfWidth)],
-            [headBaseX + (sideX * insetHeadHalfWidth), headBaseY + (sideY * insetHeadHalfWidth)],
-            [tipX, tipY],
-            [headBaseX - (sideX * insetHeadHalfWidth), headBaseY - (sideY * insetHeadHalfWidth)],
-            [baseX - (sideX * insetBaseHalfWidth), baseY - (sideY * insetBaseHalfWidth)],
-            [startX - (sideX * insetStartHalfWidth), startY - (sideY * insetStartHalfWidth)]
+            [shoulderX - (sideX * shoulderHalfWidth), shoulderY - (sideY * shoulderHalfWidth)],
+            [rootX - (sideX * halfWidth), rootY - (sideY * halfWidth)]
         ]);
 
-        var highlightOffset = _handInsetShadeOffset;
-        var highlightStartRadius = insetStartRadius + _insetHighlightStartOffset;
-        var highlightEndRadius = insetHeadBaseRadius - _insetHighlightEndOffset;
-        var highlightSide = 1.0;
-        if ((sideX - sideY) < 0.0) {
-            highlightSide = -1.0;
-        }
-        var highlightX = sideX * highlightSide * highlightOffset;
-        var highlightY = sideY * highlightSide * highlightOffset;
-        dc.setPenWidth(scaledPenWidth(1));
-        dc.setColor(_HAND_HIGHLIGHT, Graphics.COLOR_TRANSPARENT);
-        dc.drawLine(
-            cx + (alongX * highlightStartRadius) + highlightX,
-            cy + (alongY * highlightStartRadius) + highlightY,
-            cx + (alongX * highlightEndRadius) + highlightX,
-            cy + (alongY * highlightEndRadius) + highlightY
-        );
-        dc.setColor(_HAND_INSET_SHADOW, Graphics.COLOR_TRANSPARENT);
-        dc.drawLine(
-            cx + (alongX * highlightStartRadius) - highlightX,
-            cy + (alongY * highlightStartRadius) - highlightY,
-            cx + (alongX * highlightEndRadius) - highlightX,
-            cy + (alongY * highlightEndRadius) - highlightY
-        );
+        // The inner apex sits back far enough to keep the border even along the slanted edges.
+        var innerRootRadius = rootRadius + borderWidth;
+        var innerShoulderRadius = shoulderRadius - (borderWidth * 0.4);
+        var innerTipRadius = length - (borderWidth * 1.4);
+        var innerRootHalfWidth = halfWidth - borderWidth;
+        var innerShoulderHalfWidth = shoulderHalfWidth - borderWidth;
+        var innerRootX = cx + (alongX * innerRootRadius);
+        var innerRootY = cy + (alongY * innerRootRadius);
+        var innerShoulderX = cx + (alongX * innerShoulderRadius);
+        var innerShoulderY = cy + (alongY * innerShoulderRadius);
+        var innerTipX = cx + (alongX * innerTipRadius);
+        var innerTipY = cy + (alongY * innerTipRadius);
+
+        dc.setColor(_INK, Graphics.COLOR_TRANSPARENT);
+        dc.fillPolygon([
+            [innerRootX + (sideX * innerRootHalfWidth), innerRootY + (sideY * innerRootHalfWidth)],
+            [innerShoulderX + (sideX * innerShoulderHalfWidth), innerShoulderY + (sideY * innerShoulderHalfWidth)],
+            [innerTipX, innerTipY],
+            [innerShoulderX - (sideX * innerShoulderHalfWidth), innerShoulderY - (sideY * innerShoulderHalfWidth)],
+            [innerRootX - (sideX * innerRootHalfWidth), innerRootY - (sideY * innerRootHalfWidth)]
+        ]);
     }
 
     private function drawHandLine(dc as Dc, cx as Lang.Numeric, cy as Lang.Numeric, degrees as Lang.Numeric, length as Lang.Numeric) as Void {
@@ -1015,31 +946,49 @@ class RingRenderer {
         cx as Lang.Numeric,
         cy as Lang.Numeric,
         degrees as Lang.Numeric,
-        tipRadius as Float,
-        baseRadius as Float,
+        innerRadius as Float,
+        outerRadius as Float,
         halfWidth as Float,
         color as Number
     ) as Void {
-        var radians = ((degrees - 90.0) * Math.PI) / 180.0;
-        var cos = Math.cos(radians);
-        var sin = Math.sin(radians);
-        var tipX = cx + (cos * tipRadius);
-        var tipY = cy + (sin * tipRadius);
-        var baseX = cx + (cos * baseRadius);
-        var baseY = cy + (sin * baseRadius);
-        var tangentX = -sin * halfWidth;
-        var tangentY = cos * halfWidth;
-
+        var centerRadius = (innerRadius + outerRadius) / 2.0;
+        var halfAngleDegrees = (halfWidth / centerRadius) * 180.0 / Math.PI;
+        var arcSegments = 6;
+        var points = [];
+        var segment;
+        var angle;
+        var radians;
+        for (segment = 0; segment <= arcSegments; segment += 1) {
+            angle = (degrees - halfAngleDegrees)
+                + ((2.0 * halfAngleDegrees * segment) / arcSegments);
+            radians = ((angle - 90.0) * Math.PI) / 180.0;
+            points.add([
+                cx + (Math.cos(radians) * outerRadius),
+                cy + (Math.sin(radians) * outerRadius)
+            ]);
+        }
+        for (segment = arcSegments; segment >= 0; segment -= 1) {
+            angle = (degrees - halfAngleDegrees)
+                + ((2.0 * halfAngleDegrees * segment) / arcSegments);
+            radians = ((angle - 90.0) * Math.PI) / 180.0;
+            points.add([
+                cx + (Math.cos(radians) * innerRadius),
+                cy + (Math.sin(radians) * innerRadius)
+            ]);
+        }
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon([
-            [tipX + tangentX, tipY + tangentY],
-            [baseX + tangentX, baseY + tangentY],
-            [baseX - tangentX, baseY - tangentY],
-            [tipX - tangentX, tipY - tangentY]
-        ]);
+        dc.fillPolygon(points);
+        var centerRadians = ((degrees - 90.0) * Math.PI) / 180.0;
+        var centerX = Math.cos(centerRadians);
+        var centerY = Math.sin(centerRadians);
         dc.setColor(_BACKGROUND, _BACKGROUND);
         dc.setPenWidth(scaledPenWidth(2));
-        dc.drawLine(tipX, tipY, baseX, baseY);
+        dc.drawLine(
+            cx + (centerX * innerRadius),
+            cy + (centerY * innerRadius),
+            cx + (centerX * outerRadius),
+            cy + (centerY * outerRadius)
+        );
     }
 
     private function drawGMTPointer(
