@@ -16,6 +16,8 @@ class RingRenderer {
     private const _GMT_PM = 0xFF0000;
     private const _ALTITUDE_INNER_RADIUS = 0.82;
     private const _FACE_SCALE = 0.96;
+    private const _BATTERY_YELLOW_PERCENT = 20.0;
+    private const _BATTERY_RED_PERCENT = 10.0;
     private const _ALTITUDE_LABEL_FONT_SIZE = 16;
     private const _HOUR_HAND_HALF_WIDTH = 0.055;
     private const _MINUTE_HAND_HALF_WIDTH = 0.050;
@@ -47,15 +49,8 @@ class RingRenderer {
     private var _dateCenterX as Float;
     private var _temperatureCenterY as Float;
     private var _altitudeCenterY as Float;
-    private var _batteryBodyX as Float;
-    private var _batteryCenterY as Float;
-    private var _batteryPercentCenterY as Float;
-    private var _batteryWidth as Float;
-    private var _batteryHeight as Float;
-    private var _batteryTerminalWidth as Float;
-    private var _batteryPercentCenterX as Float;
-    private var _batteryPercentFont as VectorFont?;
-    private var _batteryPercentFontHeight as Number;
+    private var _batteryWindowX as Float;
+    private var _batteryWindowWidth as Float;
     private var _pressureArrowCenterX as Float;
     private var _pressureArrowCenterY as Float;
     private var _pressureArrowHalfLength as Float;
@@ -93,9 +88,6 @@ class RingRenderer {
     private var _cachedTemperature as Float?;
     private var _cachedTemperatureIsCelsius as Boolean;
     private var _cachedTemperatureLabel as String;
-    private var _hasCachedBatteryLabel as Boolean;
-    private var _cachedBattery as Float;
-    private var _cachedBatteryLabel as String;
 
     function initialize() {
         _layoutInitialized = false;
@@ -123,15 +115,8 @@ class RingRenderer {
         _dateCenterX = 0.0;
         _temperatureCenterY = 0.0;
         _altitudeCenterY = 0.0;
-        _batteryBodyX = 0.0;
-        _batteryCenterY = 0.0;
-        _batteryPercentCenterY = 0.0;
-        _batteryWidth = 0.0;
-        _batteryHeight = 0.0;
-        _batteryTerminalWidth = 0.0;
-        _batteryPercentCenterX = 0.0;
-        _batteryPercentFont = null;
-        _batteryPercentFontHeight = 0;
+        _batteryWindowX = 0.0;
+        _batteryWindowWidth = 0.0;
         _pressureArrowCenterX = 0.0;
         _pressureArrowCenterY = 0.0;
         _pressureArrowHalfLength = 0.0;
@@ -167,9 +152,6 @@ class RingRenderer {
         _cachedTemperature = null;
         _cachedTemperatureIsCelsius = false;
         _cachedTemperatureLabel = "--";
-        _hasCachedBatteryLabel = false;
-        _cachedBattery = 0.0;
-        _cachedBatteryLabel = "--%";
     }
 
     private function ensureLayout(dc as Dc) as Void {
@@ -212,28 +194,9 @@ class RingRenderer {
         _pressureArrowCenterY = _temperatureCenterY;
         _pressureArrowHalfLength = _radius * 0.075;
         _pressureArrowHeadLength = _radius * 0.035;
-        _batteryWidth = _radius * 0.10;
-        _batteryHeight = _radius * 0.08;
-        _batteryTerminalWidth = _radius * 0.018;
-        _batteryPercentCenterX = _cx - (_clockFaceRadius * 0.50);
-        var batteryPercentFont = Graphics.getVectorFont({
-            :face => ["RobotoCondensedRegular", "RobotoRegular", "Swiss721Regular"],
-            :size => scaledFontSize(18)
-        });
-        if (batteryPercentFont == null) {
-            throw new Lang.InvalidValueException("No vector font available for battery percentage");
-        }
-        _batteryPercentFont = batteryPercentFont as VectorFont;
-        _batteryPercentFontHeight = Graphics.getFontHeight(_batteryPercentFont as VectorFont);
-        var batteryPercentGap = _scale * 0.04;
-        var batteryGroupHeight = _batteryHeight + batteryPercentGap
-            + _batteryPercentFontHeight;
-        _batteryBodyX = _batteryPercentCenterX - (_batteryWidth / 2.0);
-        _batteryCenterY = _cy - (batteryGroupHeight / 2.0)
-            + (_batteryHeight / 2.0);
-        _batteryPercentCenterY = _cy - (batteryGroupHeight / 2.0)
-            + _batteryHeight + batteryPercentGap
-            + (_batteryPercentFontHeight / 2.0);
+        _batteryWindowWidth = _dateWidth;
+        _batteryWindowX = _cx - (_radius * 0.50 * _FACE_SCALE)
+            - (_dateWidth / 2.0);
         var readoutFont = Graphics.getVectorFont({
             :face => ["RobotoCondensedRegular", "RobotoRegular", "Swiss721Regular"],
             :size => scaledFontSize(20)
@@ -708,35 +671,7 @@ class RingRenderer {
         pressureChangeHpa as Float?,
         settings as SummitSettings
     ) as Void {
-        dc.setColor(0x454545, 0x454545);
-        dc.fillRectangle(_dateX, _dateY, _dateWidth, _dateHeight);
-        var bevelWidth = scaledPenWidth(1);
-        dc.setPenWidth(bevelWidth);
-        dc.setColor(0x080808, _BACKGROUND);
-        dc.drawLine(_dateX, _dateY, _dateX + _dateWidth, _dateY);
-        dc.drawLine(_dateX, _dateY, _dateX, _dateY + _dateHeight);
-        dc.setColor(0xA0A0A0, _BACKGROUND);
-        dc.drawLine(_dateX, _dateY + _dateHeight,
-            _dateX + _dateWidth, _dateY + _dateHeight);
-        dc.drawLine(_dateX + _dateWidth, _dateY,
-            _dateX + _dateWidth, _dateY + _dateHeight);
-
-        var inset = bevelWidth * 2;
-        var innerX = _dateX + inset;
-        var innerY = _dateY + inset;
-        var innerWidth = _dateWidth - (inset * 2);
-        var innerHeight = _dateHeight - (inset * 2);
-        dc.setColor(_BACKGROUND, _BACKGROUND);
-        dc.fillRectangle(innerX, innerY, innerWidth, innerHeight);
-        dc.setPenWidth(bevelWidth);
-        dc.setColor(0x000000, _BACKGROUND);
-        dc.drawLine(innerX, innerY, innerX + innerWidth, innerY);
-        dc.drawLine(innerX, innerY, innerX, innerY + innerHeight);
-        dc.setColor(0x505050, _BACKGROUND);
-        dc.drawLine(innerX, innerY + innerHeight,
-            innerX + innerWidth, innerY + innerHeight);
-        dc.drawLine(innerX + innerWidth, innerY,
-            innerX + innerWidth, innerY + innerHeight);
+        drawWindowFrame(dc, _dateX, _dateY, _dateWidth, _dateHeight);
 
         drawDialText(dc, _cx, _temperatureCenterY,
             _readoutFont as VectorFont, getTemperatureText(temperature, settings), _INK,
@@ -789,21 +724,6 @@ class RingRenderer {
         return _cachedDateLabel;
     }
 
-    private function getBatteryText(battery as Float) as String {
-        if (!_hasCachedBatteryLabel || (_cachedBattery != battery)) {
-            _cachedBattery = battery;
-            _hasCachedBatteryLabel = true;
-            var percentage = battery;
-            if (percentage < 0.0) {
-                percentage = 0.0;
-            } else if (percentage > 100.0) {
-                percentage = 100.0;
-            }
-            _cachedBatteryLabel = (percentage + 0.5).toNumber().toString() + "%";
-        }
-        return _cachedBatteryLabel;
-    }
-
     private function drawPressureTrendArrow(
         dc as Dc,
         changeHpaOverThreeHours as Float
@@ -842,43 +762,64 @@ class RingRenderer {
             backY - (perpendicularY * headHalfWidth));
     }
 
+    private function drawWindowFrame(
+        dc as Dc,
+        x as Float,
+        y as Float,
+        width as Float,
+        height as Float
+    ) as Void {
+        dc.setColor(0x454545, 0x454545);
+        dc.fillRectangle(x, y, width, height);
+        var bevelWidth = scaledPenWidth(1);
+        dc.setPenWidth(bevelWidth);
+        dc.setColor(0x080808, _BACKGROUND);
+        dc.drawLine(x, y, x + width, y);
+        dc.drawLine(x, y, x, y + height);
+        dc.setColor(0xA0A0A0, _BACKGROUND);
+        dc.drawLine(x, y + height, x + width, y + height);
+        dc.drawLine(x + width, y, x + width, y + height);
+
+        var inset = bevelWidth * 2;
+        var innerX = x + inset;
+        var innerY = y + inset;
+        var innerWidth = width - (inset * 2);
+        var innerHeight = height - (inset * 2);
+        dc.setColor(_BACKGROUND, _BACKGROUND);
+        dc.fillRectangle(innerX, innerY, innerWidth, innerHeight);
+        dc.setPenWidth(bevelWidth);
+        dc.setColor(0x000000, _BACKGROUND);
+        dc.drawLine(innerX, innerY, innerX + innerWidth, innerY);
+        dc.drawLine(innerX, innerY, innerX, innerY + innerHeight);
+        dc.setColor(0x505050, _BACKGROUND);
+        dc.drawLine(innerX, innerY + innerHeight,
+            innerX + innerWidth, innerY + innerHeight);
+        dc.drawLine(innerX + innerWidth, innerY,
+            innerX + innerWidth, innerY + innerHeight);
+    }
+
     private function drawBatteryIndicator(dc as Dc, battery as Float) as Void {
-        var fillPercentage = battery;
-        if (fillPercentage < 0.0) {
-            fillPercentage = 0.0;
-        } else if (fillPercentage > 100.0) {
-            fillPercentage = 100.0;
+        drawWindowFrame(dc, _batteryWindowX, _dateY, _batteryWindowWidth, _dateHeight);
+        var fraction = battery / 100.0;
+        if (fraction < 0.0) {
+            fraction = 0.0;
+        } else if (fraction > 1.0) {
+            fraction = 1.0;
         }
-
-        dc.setColor(Graphics.COLOR_LT_GRAY, _BACKGROUND);
-        dc.setPenWidth(scaledPenWidth(2));
-        dc.drawRectangle(_batteryBodyX, _batteryCenterY - (_batteryHeight / 2.0),
-            _batteryWidth, _batteryHeight);
-        dc.fillRectangle(_batteryBodyX + _batteryWidth,
-            _batteryCenterY - (_batteryHeight * 0.20),
-            _batteryTerminalWidth, _batteryHeight * 0.40);
-
-        var inset = _scale;
-        var interiorWidth = _batteryWidth - (2.0 * inset);
-        var interiorHeight = _batteryHeight - (2.0 * inset);
-        var filledWidth = interiorWidth * (fillPercentage / 100.0);
-        if (filledWidth > 0.0) {
-            var fillColor = Graphics.COLOR_LT_GRAY;
-            if (fillPercentage <= 10.0) {
-                fillColor = Graphics.COLOR_RED;
-            } else if (fillPercentage <= 20.0) {
-                fillColor = Graphics.COLOR_YELLOW;
-            }
-            dc.setColor(fillColor, _BACKGROUND);
-            dc.fillRectangle(_batteryBodyX + inset,
-                _batteryCenterY - (interiorHeight / 2.0),
-                filledWidth, interiorHeight);
+        var barColor = Graphics.COLOR_GREEN;
+        if (battery <= _BATTERY_RED_PERCENT) {
+            barColor = Graphics.COLOR_RED;
+        } else if (battery <= _BATTERY_YELLOW_PERCENT) {
+            barColor = Graphics.COLOR_YELLOW;
         }
-
-        drawDialText(dc, _batteryPercentCenterX, _batteryPercentCenterY,
-            _batteryPercentFont as VectorFont, getBatteryText(battery),
-            Graphics.COLOR_LT_GRAY,
-            _batteryPercentFontHeight);
+        var margin = scaledPenWidth(1) * 4;
+        var barWidth = (_batteryWindowWidth - (2.0 * margin)) * fraction;
+        if (barWidth < 1.0) {
+            barWidth = 1.0;
+        }
+        dc.setColor(barColor, barColor);
+        dc.fillRectangle(_batteryWindowX + margin, _dateY + margin,
+            barWidth, _dateHeight - (2.0 * margin));
     }
 
     private function drawCenter(dc as Dc, cx as Float, cy as Float) as Void {
