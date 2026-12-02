@@ -57,8 +57,7 @@ class RingRenderer {
     private var _pressureArrowCenterY as Float;
     private var _pressureArrowHalfLength as Float;
     private var _pressureArrowHeadLength as Float;
-    private var _cityCodeAboveTemperatureY as Float;
-    private var _cityCodeBelowTwelveY as Float;
+    private var _headingY as Float;
     private var _twelveBlockX as Float;
     private var _twelveBlockY as Float;
     private var _twelveBlockWidth as Float;
@@ -67,11 +66,9 @@ class RingRenderer {
     private var _altitudeLabelFont as VectorFont?;
     private var _dialNumeralFont as VectorFont?;
     private var _readoutFont as VectorFont?;
-    private var _cityCodeFont as VectorFont?;
     private var _dialNumeralFontHeight as Number;
     private var _ringLabelFontHeight as Number;
     private var _readoutFontHeight as Number;
-    private var _cityCodeFontHeight as Number;
     private var _altitudeTickCoordinates as Array<Float>;
     private var _altitudeTickPenWidths as Array<Number>;
     private var _dialTickCoordinates as Array<Float>;
@@ -123,8 +120,7 @@ class RingRenderer {
         _pressureArrowCenterY = 0.0;
         _pressureArrowHalfLength = 0.0;
         _pressureArrowHeadLength = 0.0;
-        _cityCodeAboveTemperatureY = 0.0;
-        _cityCodeBelowTwelveY = 0.0;
+        _headingY = 0.0;
         _twelveBlockX = 0.0;
         _twelveBlockY = 0.0;
         _twelveBlockWidth = 0.0;
@@ -132,10 +128,8 @@ class RingRenderer {
         _dialNumeralFontHeight = 0;
         _ringLabelFontHeight = 0;
         _readoutFontHeight = 0;
-        _cityCodeFontHeight = 0;
         _readoutFont = null;
         _altitudeLabelFont = null;
-        _cityCodeFont = null;
         _altitudeTickCoordinates = [];
         _altitudeTickPenWidths = [];
         _dialTickCoordinates = [];
@@ -190,7 +184,7 @@ class RingRenderer {
         _dateCenterX = _dateX + (_dateWidth / 2.0);
         _temperatureCenterY = _cy + (_radius * 0.20);
         _altitudeCenterY = _cy + (_radius * 0.34);
-        _cityCodeBelowTwelveY = _cy - (_radius * 0.32);
+        _headingY = _cy - (_radius * 0.32);
         _pressureArrowCenterX = _cx + (_radius * 0.25);
         _pressureArrowCenterY = _temperatureCenterY;
         _pressureArrowHalfLength = _radius * 0.075;
@@ -207,10 +201,6 @@ class RingRenderer {
         }
         _readoutFont = readoutFont as VectorFont;
         _readoutFontHeight = Graphics.getFontHeight(_readoutFont as VectorFont);
-        _cityCodeFont = _readoutFont;
-        _cityCodeFontHeight = _readoutFontHeight;
-        _cityCodeAboveTemperatureY = _temperatureCenterY
-            - (_readoutFontHeight * 1.35);
         _twelveBlockWidth = _radius * 0.10;
         _twelveBlockX = _cx - (_twelveBlockWidth / 2.0);
         _twelveBlockY = _cy - (_radius * 0.70 * _FACE_SCALE);
@@ -420,9 +410,6 @@ class RingRenderer {
         drawWindows(dc, temperature, dayOfMonth, altitude, pressureChangeHpa, settings);
         drawBatteryIndicator(dc, battery);
         drawDialIndices(dc);
-        if (cityCode != null) {
-            drawCityCode(dc, cityCode as String, compassHeading == null);
-        }
         if (compassHeading != null) {
             drawHeadingReadout(dc, compassHeading as Float);
         }
@@ -489,21 +476,8 @@ class RingRenderer {
 
     private function drawHeadingReadout(dc as Dc, degrees as Float) as Void {
         var heading = degrees.toNumber() % 360;
-        drawDialText(dc, _cx, _cityCodeBelowTwelveY, _readoutFont as VectorFont,
+        drawDialText(dc, _cx, _headingY, _readoutFont as VectorFont,
             heading.toString() + "°", _MUTED, _readoutFontHeight);
-    }
-
-    private function drawCityCode(
-        dc as Dc,
-        cityCode as String,
-        compassIsHidden as Boolean
-    ) as Void {
-        var centerY = _cityCodeAboveTemperatureY;
-        if (compassIsHidden) {
-            centerY = _cityCodeBelowTwelveY;
-        }
-        drawDialText(dc, _cx, centerY, _cityCodeFont as VectorFont,
-            cityCode, Graphics.COLOR_LT_GRAY, _cityCodeFontHeight);
     }
 
     private function drawCaseRings(dc as Dc, cx as Float, cy as Float) as Void {
