@@ -115,3 +115,8 @@ For normal user distribution, install the signed `.iq` package through the Garmi
 Altitude uses nullable `Activity.getActivityInfo().altitude`; `Sensor.getInfo()` is not called because the installed SDK does not list watch faces as a supported Sensor context. Temperature is read from nullable cached weather conditions. Pressure trends use `SensorHistory` when enough samples are available.
 
 The 2026-11-30 optimized release build succeeded for 27 SDK-compatible devices without warnings. Fēnix 7 Pro No Wi-Fi, Fēnix 8 47 mm, and Fēnix 9 Pro 47 mm target builds also succeeded. All 26 Fēnix 7 simulator tests passed on 2026-12-02 after the dial and battery-gauge changes, and the battery bar's green, yellow and red states were verified in the simulator with temporary test values. A signed Fēnix 7 Pro PRG was copied to a physical watch, and the user confirmed the updated face looks correct. The earlier 2026-12-01 run covered city selection and time conversion, imperial and metric altitude ranges, metric scale labels and pointer limits, display-unit selection, and pressure-rate calculations. Physical-device sleep/wake, burn-in, and battery-impact behavior remain untested.
+
+## License
+
+Copyright (c) 2026 mcordery. Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE). You may use, modify and share this project for noncommercial purposes. Commercial use requires the copyright holder's written permission.
+

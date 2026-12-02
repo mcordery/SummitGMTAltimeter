@@ -1,3 +1,6 @@
+// Copyright (c) 2026 mcordery. Licensed under the PolyForm Noncommercial License 1.0.0.
+// See the LICENSE file. Commercial use requires the copyright holder's written permission.
+
 import Toybox.Lang;
 
 //! Tracks altitude in meters and applies a unit-appropriate deadband to range changes.
