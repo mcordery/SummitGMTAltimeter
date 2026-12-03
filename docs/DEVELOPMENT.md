@@ -67,8 +67,8 @@ Expected: 30 tests pass. The draw tests are smoke tests only because `getPixel` 
 
 - Builds are clean for `fenix7pronowifi`, `fenix847mm` and `fenix9pro51mm`; 30/30 tests pass on Fēnix 7 Pro in the simulator.
 - Simulator-checked sizes: 240, 260, 280, 416, 454 and 466 px.
-- A Fēnix 7 Pro release PRG has been run on a physical watch and looked correct.
-- Not hardware-tested: Fēnix 8/9, compass, burn-in, sleep/wake and battery impact. The elevation-history fallback has not been exercised on a watch either.
+- A Fēnix 7 Pro release PRG (including the on-watch Pointer color menu and the altitude read path) has been run on a physical watch and works.
+- Not hardware-tested: Fēnix 8/9, compass, burn-in, sleep/wake and battery impact. The elevation-history fallback has not been specifically exercised (it only runs when activity altitude is null).
 
 ## Possible follow-up
 
