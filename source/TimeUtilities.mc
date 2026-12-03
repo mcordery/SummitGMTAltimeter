@@ -1,4 +1,5 @@
-// Copyright (c) 2026 mcordery. Licensed under the PolyForm Noncommercial License 1.0.0.
+// Required Notice: Copyright (c) 2026 mcordery (https://github.com/mcordery/SummitGMTAltimeter)
+// Licensed under the PolyForm Noncommercial License 1.0.0.
 // See the LICENSE file. Commercial use requires the copyright holder's written permission.
 
 import Toybox.Lang;

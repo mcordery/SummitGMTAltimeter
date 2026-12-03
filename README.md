@@ -171,5 +171,5 @@ The 2026-11-30 optimized release build succeeded for 27 SDK-compatible devices w
 
 ## License
 
-Copyright (c) 2026 mcordery. Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE). You may use, modify and share this project for noncommercial purposes. Commercial use requires the copyright holder's written permission.
+Copyright (c) 2026 mcordery. Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE). You may use, modify and share this project for noncommercial purposes. Commercial use requires the copyright holder's written permission. Under the license, copies of any part of the project, including modified files, must keep the `Required Notice:` lines (in `LICENSE` and at the top of each source file) and the license terms.
 
