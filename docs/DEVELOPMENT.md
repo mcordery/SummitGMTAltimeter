@@ -70,6 +70,16 @@ Expected: 30 tests pass. The draw tests are smoke tests only because `getPixel` 
 - A Fēnix 7 Pro release PRG (including the on-watch Pointer color menu and the altitude read path) has been run on a physical watch and works.
 - Not hardware-tested: Fēnix 8/9, compass, burn-in, sleep/wake and battery impact. The elevation-history fallback has not been specifically exercised (it only runs when activity altitude is null).
 
+## Prebuilt PRGs
+
+`prebuilt/` holds one release PRG per manifest product (`SummitGMTAltimeter-<product>.prg`, about 617 KB total), tracked via the `!/prebuilt/*.prg` exception in `.gitignore`. Rebuild them whenever source changes that affects behavior, with one build per product ID in `manifest.xml`:
+
+```powershell
+monkeyc.bat -d <product> -f monkey.jungle -o prebuilt\SummitGMTAltimeter-<product>.prg -y .\developer_key -r -O 3p -w
+```
+
+Delete the extra files the compiler writes next to each PRG (`*-settings.json`, `*.prg.debug.xml`, `gen`, `external-mir`, `internal-mir`) so only the `.prg` files remain, and update the README table if products change.
+
 ## Possible follow-up
 
 - Reduce polygon allocation and share fonts between caches.

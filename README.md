@@ -2,6 +2,8 @@
 
 SummitGMTAltimeter is an aviation-inspired Garmin Connect IQ watch face for the Fēnix 7, 8, and 9 families. It combines an analog local-time dial with an auto-ranging altitude scale, an optional secondary-city time pointer, and compact weather, battery, and pressure-trend indicators.
 
+> **Just want to use it?** You don't need to build anything. Ready-to-install files for every supported watch are in the [`prebuilt/`](./prebuilt) folder: pick the file for your model, copy it to the watch over USB, and select the face. See [Install a prebuilt file](#install-a-prebuilt-file-easiest).
+
 ## Default display
 
 The local clock hands and altitude scale are shown by default. The face background is pure black. The date appears in a compact black inset window with a recessed, shadowed gray bevel; temperature and altitude appear near six o'clock. Temperature and altitude readouts use the same scaled 20-point font, and the date uses the radial-label font. Battery charge is shown without text in a recessed window at nine o'clock that mirrors the date window at the same size: a bar that shrinks from full width as charge falls, green above 20%, yellow at 20% or less, and red at 10% or less. The altitude scale has no outer rim circle, uses 16-point labels, and the clock face is scaled to 96% so the GMT/compass band between the clock face and altitude ring is wider. Readouts are drawn beneath the moving time hands. Temperature defaults to Fahrenheit and altitude to feet. The altitude ring auto-ranges across 0–10,000 ft, 10,000–20,000 ft, and 20,000–30,000 ft, with hysteresis around each boundary; its annular-sector pointer has a black radial reference line, an inner arc at the tick ends, and an outer arc inside the display rim.
@@ -133,9 +135,46 @@ The `-e` option packages all SDK-compatible products, `-r` removes debug informa
 
 ## Install
 
+### Install a prebuilt file (easiest)
+
+The [`prebuilt/`](./prebuilt) folder holds a release build for each supported watch, named `SummitGMTAltimeter-<product>.prg`. No SDK, Java or developer key is needed.
+
+1. Find your watch in the table below and download that one file (on GitHub, open the file and choose **Download raw file**, or clone the repository).
+2. Connect the watch to the computer with its USB cable and copy the file into the watch's `GARMIN\Apps` folder (see [Load it on the watch](#load-it-on-the-watch-developer-sideload) for details).
+3. Eject the watch, then [select the watch face](#select-the-watch-face).
+
+Pick the exact file for your model; a file built for a different product may not run. Only the Fēnix 7 Pro (no Wi-Fi) build has been run on a physical watch; the others are built from the same source and have been checked only in the simulator or not at all.
+
+| Watch | File |
+| --- | --- |
+| Fēnix 7 / quatix 7 | `SummitGMTAltimeter-fenix7.prg` |
+| Fēnix 7S | `SummitGMTAltimeter-fenix7s.prg` |
+| Fēnix 7X / tactix 7 / quatix 7X Solar / Enduro 2 | `SummitGMTAltimeter-fenix7x.prg` |
+| Fēnix 7 Pro | `SummitGMTAltimeter-fenix7pro.prg` |
+| Fēnix 7S Pro | `SummitGMTAltimeter-fenix7spro.prg` |
+| Fēnix 7X Pro | `SummitGMTAltimeter-fenix7xpro.prg` |
+| Fēnix 7 Pro Solar Edition (no Wi-Fi) | `SummitGMTAltimeter-fenix7pronowifi.prg` |
+| Fēnix 7X Pro Solar Edition (no Wi-Fi) | `SummitGMTAltimeter-fenix7xpronowifi.prg` |
+| Fēnix 8 43 mm | `SummitGMTAltimeter-fenix843mm.prg` |
+| Fēnix 8 47 mm / 51 mm, tactix 8, quatix 8 | `SummitGMTAltimeter-fenix847mm.prg` |
+| Fēnix 8 Pro 47 mm / 51 mm / MicroLED, quatix 8 Pro | `SummitGMTAltimeter-fenix8pro47mm.prg` |
+| Fēnix 8 Solar 47 mm | `SummitGMTAltimeter-fenix8solar47mm.prg` |
+| Fēnix 8 Solar 51 mm, tactix 8 Solar 51 mm | `SummitGMTAltimeter-fenix8solar51mm.prg` |
+| Fēnix 9 43 mm | `SummitGMTAltimeter-fenix943mm.prg` |
+| Fēnix 9 47 mm / 51 mm | `SummitGMTAltimeter-fenix947mm.prg` |
+| Fēnix 9 Pro 43 mm | `SummitGMTAltimeter-fenix9pro43mm.prg` |
+| Fēnix 9 Pro 47 mm | `SummitGMTAltimeter-fenix9pro47mm.prg` |
+| Fēnix 9 Pro 51 mm | `SummitGMTAltimeter-fenix9pro51mm.prg` |
+| Fēnix 9 Pro Solar 47 mm | `SummitGMTAltimeter-fenix9prosolar47mm.prg` |
+| Fēnix 9 Pro Solar 51 mm | `SummitGMTAltimeter-fenix9prosolar51mm.prg` |
+
+Sideloaded watch faces may not appear in the Garmin Connect app's settings; use the on-watch settings menu described below.
+
+The prebuilt files are signed with the author's developer key and may lag behind the source until they are rebuilt (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)).
+
 ### Load it on the watch (developer sideload)
 
-1. Build the `.prg` for your exact watch model (see [Targets](#targets) and [Build](#build)). A `.prg` built for a different product may not run.
+1. Use a prebuilt file, or build the `.prg` for your exact watch model (see [Targets](#targets) and [Build](#build)). A `.prg` built for a different product may not run.
 2. Connect the watch to the computer with its USB cable. It appears as a drive (or as a portable device in Windows Explorer).
 3. Open the watch's storage and copy the `.prg` into the `GARMIN\Apps` folder. If a file with the same name is already there, delete or replace it first; some tools will not overwrite it.
 4. Eject the watch safely and unplug it. The watch may restart or take a moment to register the new file.

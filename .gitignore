@@ -4,6 +4,9 @@
 *.iq
 *.prg.debug.xml
 
+# Prebuilt release PRGs for sideloading are tracked
+!/prebuilt/*.prg
+
 # Local signing keys
 /developer_key
 /developer_key.*
