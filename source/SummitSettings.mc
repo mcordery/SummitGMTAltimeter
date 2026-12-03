@@ -83,6 +83,21 @@ class SummitSettings {
         return _altitudeUnitsIndex == 1;
     }
 
+    // Persists the pointer theme: 0 = Flightline (amber), 1 = Arctic (cyan), 2 = Monochrome.
+    function setPointerTheme(index as Number) as Void {
+        if ((index < 0) || (index > 2)) {
+            throw new Lang.InvalidValueException("Pointer theme index must be 0, 1 or 2");
+        }
+
+        Application.Properties.setValue("PointerTheme", index);
+        _pointerThemeIndex = index;
+    }
+
+    // Selected pointer theme index (0 = Flightline, 1 = Arctic, 2 = Monochrome).
+    function getPointerThemeIndex() as Number {
+        return _pointerThemeIndex;
+    }
+
     // Pointer theme color used for the hand outlines: 0 amber (default), 1 cyan, 2 off-white.
     function getGMTColor() as Number {
         if (_pointerThemeIndex == 1) {

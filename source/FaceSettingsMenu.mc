@@ -5,17 +5,18 @@
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-// Top-level on-watch settings menu: Secondary GMT, Temperature units, Altitude units.
+// Top-level on-watch settings menu: Secondary GMT, Temperature units, Altitude units, Pointer color.
 class FaceSettingsMenu extends WatchUi.Menu2 {
     function initialize() {
         Menu2.initialize({:title => "Settings"});
         addItem(new WatchUi.MenuItem("Secondary GMT", null, 0, null));
         addItem(new WatchUi.MenuItem("Temperature units", null, 1, null));
         addItem(new WatchUi.MenuItem("Altitude units", null, 2, null));
+        addItem(new WatchUi.MenuItem("Pointer color", null, 3, null));
     }
 }
 
-// Opens the submenu for the selected item. Item ids: 0 city, 1 temperature, 2 altitude.
+// Opens the submenu for the selected item. Item ids: 0 city, 1 temperature, 2 altitude, 3 color.
 class FaceSettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
     private var _view as SummitGMTAltimeterView?;
 
@@ -44,8 +45,52 @@ class FaceSettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
                 new AltitudeUnitsMenuDelegate(_view),
                 WatchUi.SLIDE_IMMEDIATE
             );
+        } else if (selection == 3) {
+            WatchUi.pushView(
+                new PointerThemeMenu(),
+                new PointerThemeMenuDelegate(_view),
+                WatchUi.SLIDE_IMMEDIATE
+            );
         } else {
             throw new Lang.InvalidValueException("Unknown face settings menu item");
+        }
+    }
+}
+
+// Flightline (id 0, amber), Arctic (id 1, cyan) or Monochrome (id 2, off-white), with focus on
+// the current choice.
+class PointerThemeMenu extends WatchUi.Menu2 {
+    function initialize() {
+        Menu2.initialize({:title => "Pointer color"});
+        addItem(new WatchUi.MenuItem("Flightline", null, 0, null));
+        addItem(new WatchUi.MenuItem("Arctic", null, 1, null));
+        addItem(new WatchUi.MenuItem("Monochrome", null, 2, null));
+
+        var settings = new SummitSettings();
+        setFocus(settings.getPointerThemeIndex());
+    }
+}
+
+// Saves the chosen pointer theme, refreshes the face and closes the menu.
+class PointerThemeMenuDelegate extends WatchUi.Menu2InputDelegate {
+    private var _view as SummitGMTAltimeterView?;
+
+    function initialize(view as SummitGMTAltimeterView?) {
+        Menu2InputDelegate.initialize();
+        _view = view;
+    }
+
+    public function onSelect(menuItem as WatchUi.MenuItem) as Void {
+        applySelection(menuItem);
+        WatchUi.requestUpdate();
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+    }
+
+    function applySelection(menuItem as WatchUi.MenuItem) as Void {
+        var settings = new SummitSettings();
+        settings.setPointerTheme(menuItem.getId() as Number);
+        if (_view != null) {
+            (_view as SummitGMTAltimeterView).refreshSettings();
         }
     }
 }

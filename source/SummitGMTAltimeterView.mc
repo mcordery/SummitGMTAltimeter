@@ -17,10 +17,11 @@ import Toybox.SensorHistory;
 //! The face coordinates sensor, timezone, and complication models, then delegates
 //! all dial geometry to RingRenderer. Dynamic sensors are sampled only on updates.
 class SummitGMTAltimeterView extends WatchUi.WatchFace {
-    // Altitude comes from the nullable Activity altitude (meters); Sensor.getInfo() is not used
-    // because the SDK does not list watch faces among its supported contexts.
-    // The battery level is re-read at most every five minutes.
+    // Altitude is read in three steps (see readAltitudeMeters) so a stale or missing value from
+    // one source does not blank the ring. The battery level is re-read at most every five minutes.
     private const _BATTERY_REFRESH_INTERVAL_MINUTES = 5;
+    // A history sample older than this is treated as stale rather than shown as current altitude.
+    private const _MAX_ELEVATION_SAMPLE_AGE_SECONDS = 1800;
     private var _renderer as RingRenderer;
     private var _altitude as AltitudeModel;
     private var _secondaryCity as SecondaryCityModel;
@@ -87,16 +88,7 @@ class SummitGMTAltimeterView extends WatchUi.WatchFace {
             if (overrideAltitude != null) {
                 _altitudeMeters = overrideAltitude;
             } else {
-                var activityInfo = Activity.getActivityInfo();
-                if (activityInfo != null) {
-                    if (activityInfo.altitude != null) {
-                        _altitudeMeters = activityInfo.altitude as Float;
-                    } else {
-                        _altitudeMeters = null;
-                    }
-                } else {
-                    _altitudeMeters = null;
-                }
+                _altitudeMeters = readAltitudeMeters();
             }
             _temperature = getWeatherTemperature();
             _pressureChangeHpa = getPressureChangeHpa();
@@ -148,12 +140,59 @@ class SummitGMTAltimeterView extends WatchUi.WatchFace {
         return elapsedMinutes >= _BATTERY_REFRESH_INTERVAL_MINUTES;
     }
 
-    // Fenix 8/9: converts Position heading (radians from true north, null when unknown) to
-    // degrees in [0, 360). Null means no pointer or readout is drawn; no heading is invented.
-    // Position heading is travel direction when moving, so it may be stale or null at rest.
+    // Altitude in meters from the activity data (barometer or GPS), falling back to the newest
+    // SensorHistory elevation sample if it is recent. Sensor.getInfo() is not an option because
+    // the Sensor permission is not allowed for watch faces. Null when neither has a usable
+    // value; nothing is invented.
+    private function readAltitudeMeters() as Float? {
+        var activityInfo = Activity.getActivityInfo();
+        if ((activityInfo != null) && (activityInfo.altitude != null)) {
+            return activityInfo.altitude as Float;
+        }
+
+        return getRecentElevationFromHistory();
+    }
+
+    // Newest SensorHistory elevation sample in meters, or null if the history is unavailable,
+    // empty, or older than _MAX_ELEVATION_SAMPLE_AGE_SECONDS.
+    private function getRecentElevationFromHistory() as Float? {
+        if (!((Toybox has :SensorHistory) && (SensorHistory has :getElevationHistory))) {
+            return null;
+        }
+
+        var historyMethod = new Lang.Method(SensorHistory, :getElevationHistory);
+        var iterator = historyMethod.invoke({
+            :period => 1,
+            :order => SensorHistory.ORDER_NEWEST_FIRST
+        }) as SensorHistory.SensorHistoryIterator?;
+        if (iterator == null) {
+            return null;
+        }
+
+        var sample = iterator.next();
+        if ((sample == null) || (sample.data == null)) {
+            return null;
+        }
+        var ageSeconds = Time.now().value() - sample.when.value();
+        if (ageSeconds > _MAX_ELEVATION_SAMPLE_AGE_SECONDS) {
+            return null;
+        }
+        return sample.data.toFloat();
+    }
+
+    // Fenix 8/9: the heading in degrees in [0, 360), or null when unknown (nothing is drawn, no
+    // heading is invented). Activity currentHeading is preferred; Position heading (GPS travel
+    // direction, null or stale at rest) is the fallback. Both are radians from true north.
     (:live_compass)
     private function getCompassHeadingDegrees() as Float? {
-        var headingRadians = Position.getInfo().heading;
+        var headingRadians = null as Float?;
+        var activityInfo = Activity.getActivityInfo();
+        if (activityInfo != null) {
+            headingRadians = activityInfo.currentHeading;
+        }
+        if (headingRadians == null) {
+            headingRadians = Position.getInfo().heading;
+        }
         if (headingRadians == null) {
             return null;
         }
