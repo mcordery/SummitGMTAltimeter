@@ -95,8 +95,8 @@ The `-e` option packages all SDK-compatible products, `-r` removes debug informa
 
 ## Outputs
 
-- `bin\SummitGMTAltimeter.iq` — optimized signed package for distribution or installation through Garmin's Connect IQ workflow.
-- `bin\<device>_SummitGMTAltimeter.prg` — device-specific program image for simulator or direct developer testing.
+- `bin\SummitGMTAltimeter.iq` — optimized signed package for uploading to the Connect IQ store. It is not copied to a watch.
+- `bin\<device>_SummitGMTAltimeter.prg` — device-specific program image for simulator or direct sideloading to a watch.
 - `bin\test_*.prg` — test-enabled images; these are not release packages.
 
 ## Install
@@ -129,7 +129,7 @@ You can change settings in either place:
 
 Changes apply to the face immediately.
 
-For normal user distribution, install the signed `.iq` package through the Garmin Connect IQ distribution workflow.
+The `.iq` file is never copied to a watch. It is the signed package you upload to the Connect IQ store, which then delivers the right build to each user's watch through the Connect IQ or Garmin Connect app.
 
 ## Data and validation notes
 
