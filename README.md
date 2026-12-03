@@ -66,10 +66,42 @@ Fēnix 8/9 builds include compass code; Fēnix 7 builds exclude it at compile ti
 ## Dependencies
 
 - Garmin Connect IQ SDK 9.3.0 (Monkey C compiler and simulator tools)
+- Device definitions for the Fēnix 7, 8 and 9 products (downloaded through the SDK Manager)
+- Java (a 64-bit JRE or JDK, version 8 or later), which the Monkey C compiler runs on
 - A developer signing key for signed deployment builds
 - Visual Studio Code with the Garmin Monkey C extension is optional but useful for editing and product management
 
-There are no third-party package dependencies. Supply your own signing key as `developer_key` in the project root, or update the `-y` argument in the build commands. The key is excluded from Git; never commit or share it.
+There are no third-party package dependencies.
+
+## Setup
+
+These steps are for Windows; macOS and Linux are the same apart from paths and shell syntax.
+
+1. **Install Java.** Install a 64-bit JRE or JDK (8 or later) and confirm `java -version` works in a new terminal.
+2. **Install the SDK Manager.** Download the Connect IQ SDK Manager from <https://developer.garmin.com/connect-iq/sdk/>, run it, and sign in with a Garmin account.
+3. **Download the SDK.** In the SDK Manager, download SDK **9.3.0** and set it as the current SDK. It is installed under `%APPDATA%\Garmin\ConnectIQ\Sdks\`.
+4. **Download device definitions.** In the SDK Manager's **Devices** tab, download the Fēnix 7, Fēnix 8 and Fēnix 9 devices (or just the ones you plan to build for). A build fails with an unknown-product error if the device is missing.
+5. **Put the SDK tools on your PATH.** Add the SDK's `bin` folder to `PATH` so `monkeyc.bat`, `monkeydo.bat` and `connectiq.bat` run from any folder. For example, in PowerShell:
+
+   ```powershell
+   $sdk = Get-ChildItem "$env:APPDATA\Garmin\ConnectIQ\Sdks" | Sort-Object Name | Select-Object -Last 1
+   $env:PATH += ";$($sdk.FullName)\bin"
+   monkeyc.bat --version
+   ```
+
+   That change lasts for the current terminal only. Add the folder permanently in Windows **Environment Variables** to keep it.
+6. **Create a developer key.** Every build is signed with a private key named `developer_key` in the project root. Either run **Monkey C: Generate a Developer Key** from the VS Code command palette, or use OpenSSL:
+
+   ```powershell
+   openssl genrsa -out developer_key.pem 4096
+   openssl pkcs8 -topk8 -inform PEM -outform DER -in developer_key.pem -out developer_key -nocrypt
+   ```
+
+   Keep the key. A watch face published to the store must always be signed with the same key, and the key is excluded from Git, so never commit or share it. Sideloaded builds can use any key.
+7. **Optional: VS Code.** Install the **Monkey C** extension from the Marketplace, open the project folder, and run **Monkey C: Verify Installation** from the command palette. It finds the SDK and points the extension at your developer key.
+8. **Check the setup.** Run the development build below. It should end with `BUILD SUCCESSFUL`. Start the simulator with `connectiq.bat`, then run `monkeydo.bat bin\fenix7pronowifi-check.prg fenix7pronowifi` to see the face.
+
+If you keep the key elsewhere, change the `-y` argument in the build commands.
 
 ## Build
 
