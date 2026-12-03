@@ -528,11 +528,12 @@ class RingRenderer {
     private function drawCompassRose(dc as Dc) as Void {
     }
 
-    // Draws the current heading as whole degrees (0-359, no cardinal) under the 12 o'clock block.
+    // Draws the current heading as whole degrees (0-359, no cardinal) under the 12 o'clock block,
+    // in the same green as the compass pointer.
     private function drawHeadingReadout(dc as Dc, degrees as Float) as Void {
         var heading = degrees.toNumber() % 360;
         drawDialText(dc, _cx, _headingY, _readoutFont as VectorFont,
-            heading.toString() + "°", _MUTED, _readoutFontHeight);
+            heading.toString() + "°", _COMPASS, _readoutFontHeight);
     }
 
     // Draws the case rings: fills the clock face black (masking the pointer bases), then
@@ -751,16 +752,16 @@ class RingRenderer {
             getDateLabel(dayOfMonth), _ringLabelFontHeight);
 
         drawDialText(dc, _cx, _altitudeCenterY, _readoutFont as VectorFont,
-            altitude.getAltitudeLabel(settings.isAltitudeMetric()), _INK,
+            altitude.getAltitudeLabel(settings.isAltitudeMetric()), _ALTITUDE,
             _readoutFontHeight);
         if (pressureChangeHpa != null) {
             drawPressureTrendArrow(dc, pressureChangeHpa as Float);
         }
     }
 
-    // Returns the temperature label ("--" when unavailable), converting from Celsius for
-    // Fahrenheit and rounding to a whole degree. The string is cached until the value or unit
-    // changes to avoid rebuilding it on every redraw.
+    // Returns the temperature label such as "63°F" ("--" when unavailable), converting from
+    // Celsius for Fahrenheit and rounding to a whole degree. The string is cached until the
+    // value or unit changes to avoid rebuilding it on every redraw.
     private function getTemperatureText(temperature as Float?, settings as SummitSettings) as String {
         var isCelsius = settings.isTemperatureCelsius();
         if (!_hasCachedTemperatureLabel
@@ -784,7 +785,7 @@ class RingRenderer {
                 } else {
                     rounded = (value + 0.5).toNumber();
                 }
-                _cachedTemperatureLabel = rounded.toString() + units;
+                _cachedTemperatureLabel = rounded.toString() + "°" + units;
             }
         }
         return _cachedTemperatureLabel;

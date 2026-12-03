@@ -26,7 +26,7 @@ Garmin Connect IQ watch face (app type: watch face) for the Fēnix 7, 8 and 9 fa
 
 - Altitude scale ranges 0–10,000, 10,000–20,000, 20,000–30,000 ft (or 0–3,000, 3,000–6,000, 6,000–9,000 m). Switching is above 10,250/20,250 ft and below 9,750/19,750 ft.
 - The secondary-city pointer is off by default; yellow before noon, red from noon. The city code is never drawn.
-- Fēnix 8/9 only (`live_compass` annotation; Fēnix 7 builds exclude it via `excludeAnnotations` in the jungle files): dim compass letters, a green heading pointer and a degrees readout.
+- Fēnix 8/9 only (`live_compass` annotation; Fēnix 7 builds exclude it via `excludeAnnotations` in the jungle files): dim compass letters, a green heading pointer and a green degrees readout (whole degrees 0–359, 0 = true north). The digital altitude uses the altitude pointer's gold, and the temperature reads like `63°F`.
 - The pointer color theme (Flightline amber, Arctic cyan, Monochrome off-white) colors the GMT pointer and the hand outlines. It can be set on the watch or in Garmin Connect.
 - The date and battery windows are the same size and mirror each other. Battery bar: green above 20%, yellow at 20% or less, red at 10% or less (conventional levels, not confirmed Garmin values).
 - Settings are read at start and on `onSettingsChanged()`. Battery is refreshed at most every five minutes.
