@@ -17,8 +17,8 @@ import Toybox.SensorHistory;
 //! The face coordinates sensor, timezone, and complication models, then delegates
 //! all dial geometry to RingRenderer. Dynamic sensors are sampled only on updates.
 class SummitGMTAltimeterView extends WatchUi.WatchFace {
-    // Altitude is read in three steps (see readAltitudeMeters) so a stale or missing value from
-    // one source does not blank the ring. The battery level is re-read at most every five minutes.
+    // Altitude is read in two steps (see readAltitudeMeters): activity altitude, then a recent
+    // SensorHistory sample, so a missing value from one source does not blank the ring. The battery level is re-read at most every five minutes.
     private const _BATTERY_REFRESH_INTERVAL_MINUTES = 5;
     // A history sample older than this is treated as stale rather than shown as current altitude.
     private const _MAX_ELEVATION_SAMPLE_AGE_SECONDS = 1800;

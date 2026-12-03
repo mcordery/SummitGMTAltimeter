@@ -80,12 +80,14 @@ class PointerThemeMenuDelegate extends WatchUi.Menu2InputDelegate {
         _view = view;
     }
 
+    // Applies the choice, redraws the face and returns to the settings menu.
     public function onSelect(menuItem as WatchUi.MenuItem) as Void {
         applySelection(menuItem);
         WatchUi.requestUpdate();
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
     }
 
+    // Stores the theme (the item id is the theme index) and tells the face to reload settings.
     function applySelection(menuItem as WatchUi.MenuItem) as Void {
         var settings = new SummitSettings();
         settings.setPointerTheme(menuItem.getId() as Number);

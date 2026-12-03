@@ -57,7 +57,7 @@ monkeydo.bat bin\test_fenix7pronowifi.prg fenix7pronowifi /t
 # Store package
 monkeyc.bat -f monkey.jungle -o bin\SummitGMTAltimeter.iq -y .\developer_key -e -r -O 3p -w
 
-# Slim release PRG for sideloading (about 27 KB)
+# Slim release PRG for sideloading (about 28 KB)
 monkeyc.bat -d fenix7pronowifi -f monkey.profile-clean.jungle -o bin\SummitGMTAltimeter-fenix7pronowifi.prg -y .\developer_key -r -O 3p -w
 ```
 
