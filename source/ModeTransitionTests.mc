@@ -208,15 +208,15 @@ class ModeTransitionTests {
 
     (:test)
     static function metricAltitudeScaleLabelsUseThreeThousandMeterRanges(logger as Test.Logger) as Boolean {
-        var lowLabels = RingRenderer.buildAltitudeLabels(0, 300, "m");
-        var middleLabels = RingRenderer.buildAltitudeLabels(3000, 300, "m");
-        var topLabels = RingRenderer.buildAltitudeLabels(6000, 300, "m");
-        return lowLabels[0].equals("0m")
-            && lowLabels[9].equals("2700m")
-            && middleLabels[0].equals("3000m")
-            && middleLabels[9].equals("5700m")
-            && topLabels[0].equals("6000m")
-            && topLabels[9].equals("8700m");
+        var lowLabels = RingRenderer.buildAltitudeLabels(0, 300);
+        var middleLabels = RingRenderer.buildAltitudeLabels(3000, 300);
+        var topLabels = RingRenderer.buildAltitudeLabels(6000, 300);
+        return lowLabels[0].equals("0")
+            && lowLabels[9].equals("2700")
+            && middleLabels[0].equals("3000")
+            && middleLabels[9].equals("5700")
+            && topLabels[0].equals("6000")
+            && topLabels[9].equals("8700");
     }
 
     (:test)

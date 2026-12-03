@@ -33,6 +33,9 @@ class RingRenderer {
     private const _BATTERY_RED_PERCENT = 10.0;
     // Altitude and compass label size in points at the 260 px reference; scaled per display.
     private const _ALTITUDE_LABEL_FONT_SIZE = 16;
+    // The altitude units text is centered on the 5,500 ft mark (55th of 100 ticks, 198 degrees
+    // clockwise from 12), which sits midway between the 5000 and 6000 labels.
+    private const _ALTITUDE_UNITS_DEGREES = 198.0;
     // Hand dimensions are fractions of the display radius (or of the hand's own width/length).
     private const _HOUR_HAND_HALF_WIDTH = 0.055;
     private const _MINUTE_HAND_HALF_WIDTH = 0.050;
@@ -53,6 +56,7 @@ class RingRenderer {
     private var _altitudeInnerRadius as Float;
     private var _clockFaceRadius as Float;
     private var _altitudeLabelRadius as Float;
+    private var _altitudeUnitsRadius as Float;
     private var _altitudePointerHalfWidth as Float;
     private var _gmtPointerHalfWidth as Float;
     private var _centerHubRadius as Float;
@@ -80,6 +84,7 @@ class RingRenderer {
     // Vector fonts and their heights, created in ensureLayout() with per-device fallback faces.
     private var _ringLabelFont as VectorFont?;
     private var _altitudeLabelFont as VectorFont?;
+    private var _altitudeUnitsFont as VectorFont?;
     private var _dialNumeralFont as VectorFont?;
     private var _readoutFont as VectorFont?;
     private var _dialNumeralFontHeight as Number;
@@ -118,6 +123,7 @@ class RingRenderer {
         _altitudeInnerRadius = 0.0;
         _clockFaceRadius = 0.0;
         _altitudeLabelRadius = 0.0;
+        _altitudeUnitsRadius = 0.0;
         _altitudePointerHalfWidth = 0.0;
         _gmtPointerHalfWidth = 0.0;
         _centerHubRadius = 0.0;
@@ -147,6 +153,7 @@ class RingRenderer {
         _readoutFontHeight = 0;
         _readoutFont = null;
         _altitudeLabelFont = null;
+        _altitudeUnitsFont = null;
         _altitudeTickCoordinates = [];
         _dialTickCoordinates = [];
         _dialNumeralCoordinates = [];
@@ -190,6 +197,7 @@ class RingRenderer {
         _altitudeInnerRadius = _radius * _ALTITUDE_INNER_RADIUS;
         _clockFaceRadius = _radius * 0.72 * _FACE_SCALE;
         _altitudeLabelRadius = _radius * 0.915;
+        _altitudeUnitsRadius = _radius * 0.985;
         _altitudePointerHalfWidth = _radius * 0.053;
         _gmtPointerHalfWidth = (_altitudeInnerRadius - _clockFaceRadius) / Math.sqrt(3.0);
         _centerHubRadius = _radius * 0.07;
@@ -245,6 +253,15 @@ class RingRenderer {
             throw new Lang.InvalidValueException("No vector font available for altitude scale labels");
         }
         _altitudeLabelFont = altitudeLabelFont as VectorFont;
+        // Smaller than the numerals so METERS fits between the neighboring scale labels.
+        var altitudeUnitsFont = Graphics.getVectorFont({
+            :face => ["RobotoCondensedRegular", "RobotoRegular", "Swiss721Regular"],
+            :size => scaledFontSize(9)
+        });
+        if (altitudeUnitsFont == null) {
+            throw new Lang.InvalidValueException("No vector font available for altitude units");
+        }
+        _altitudeUnitsFont = altitudeUnitsFont as VectorFont;
         var dialNumeralFont = Graphics.getVectorFont({
             :face => ["Swiss721Bold", "RobotoBold", "RobotoCondensedBold", "RobotoRegular"],
             :size => scaledFontSize(22)
@@ -259,12 +276,12 @@ class RingRenderer {
         cacheAltitudeTicks();
         cacheDialTicksAndNumerals();
         if (!_staticLabelsInitialized) {
-            _altitudeFeetLowLabels = RingRenderer.buildAltitudeLabels(0, 1000, "ft");
-            _altitudeFeetHighLabels = RingRenderer.buildAltitudeLabels(10000, 1000, "ft");
-            _altitudeFeetTopLabels = RingRenderer.buildAltitudeLabels(20000, 1000, "ft");
-            _altitudeMetricLowLabels = RingRenderer.buildAltitudeLabels(0, 300, "m");
-            _altitudeMetricHighLabels = RingRenderer.buildAltitudeLabels(3000, 300, "m");
-            _altitudeMetricTopLabels = RingRenderer.buildAltitudeLabels(6000, 300, "m");
+            _altitudeFeetLowLabels = RingRenderer.buildAltitudeLabels(0, 1000);
+            _altitudeFeetHighLabels = RingRenderer.buildAltitudeLabels(10000, 1000);
+            _altitudeFeetTopLabels = RingRenderer.buildAltitudeLabels(20000, 1000);
+            _altitudeMetricLowLabels = RingRenderer.buildAltitudeLabels(0, 300);
+            _altitudeMetricHighLabels = RingRenderer.buildAltitudeLabels(3000, 300);
+            _altitudeMetricTopLabels = RingRenderer.buildAltitudeLabels(6000, 300);
             _staticLabelsInitialized = true;
         }
         _layoutInitialized = true;
@@ -388,16 +405,12 @@ class RingRenderer {
     // tickInterval (for example 0..9,000 ft or 3,000..5,700 m). The range's end value is omitted.
     static function buildAltitudeLabels(
         rangeStart as Number,
-        tickInterval as Number,
-        units as String
+        tickInterval as Number
     ) as Array<String> {
         var labels = [];
         var index;
         for (index = 0; index < 10; index += 1) {
-            labels.add(RingRenderer.formatAltitudeTick(
-                rangeStart + (index * tickInterval),
-                units
-            ));
+            labels.add(RingRenderer.formatAltitudeTick(rangeStart + (index * tickInterval)));
         }
         return labels;
     }
@@ -581,22 +594,51 @@ class RingRenderer {
             labels = _altitudeFeetTopLabels;
         }
         var labelFont = _altitudeLabelFont as VectorFont;
+        var glyphHeight = dc.getFontHeight(labelFont) * 0.47;
+        dc.setColor(_INK, _BACKGROUND);
         for (mark = 0; mark < 10; mark += 1) {
-            drawRadialLabel(dc, _cx, _cy, labelFont, labels[mark],
-                _altitudeLabelDegrees[mark] as Float, _altitudeLabelRadius, _INK);
+            var degrees = _altitudeLabelDegrees[mark] as Float;
+            if (degrees > 90.0 && degrees < 270.0) {
+                // Below the 9-to-3 line: counter-clockwise so the numbers read upright, left to
+                // right. Glyph tops point inward, so the baseline radius moves out by the glyph
+                // height to keep the digits in the same band.
+                dc.drawRadialText(_cx, _cy, labelFont, labels[mark],
+                    Graphics.TEXT_JUSTIFY_CENTER, 90.0 - degrees,
+                    _altitudeLabelRadius + glyphHeight,
+                    Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE);
+            } else {
+                drawRadialLabel(dc, _cx, _cy, labelFont, labels[mark], degrees,
+                    _altitudeLabelRadius, _INK);
+            }
         }
     }
 
-    // Formats one altitude label: the number, with an "m" suffix for metric (feet labels carry
-    // no unit text; the readout shows the unit).
-    static function formatAltitudeTick(altitude as Number, units as String) as String {
-        var value = altitude;
-        var suffix = "";
-        if (units.equals("m")) {
-            suffix = "m";
+    // Writes FEET or METERS along the outermost edge of the altitude ring, centered on the line
+    // from the dial center through the 5,500 mark (198 degrees clockwise from 12), in the
+    // altitude pointer color. Counter-clockwise text keeps the glyphs upright along the bottom
+    // of the dial.
+    private function drawAltitudeUnitsArc(dc as Dc, isMetric as Boolean) as Void {
+        var text = "FEET";
+        if (isMetric) {
+            text = "METERS";
         }
+        dc.setColor(_ALTITUDE, _BACKGROUND);
+        dc.drawRadialText(
+            _cx,
+            _cy,
+            _altitudeUnitsFont as VectorFont,
+            text,
+            Graphics.TEXT_JUSTIFY_CENTER,
+            90.0 - _ALTITUDE_UNITS_DEGREES,
+            _altitudeUnitsRadius,
+            Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE
+        );
+    }
 
-        return value.toString() + suffix;
+    // Formats one altitude label: just the number in both unit systems (the units arc and the
+    // readout show the unit).
+    static function formatAltitudeTick(altitude as Number) as String {
+        return altitude.toString();
     }
 
     // Draws text along a circle of the given radius, centered at clockwiseDegrees (0 = 12
