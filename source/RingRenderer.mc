@@ -87,7 +87,6 @@ class RingRenderer {
     private var _readoutFontHeight as Number;
     // Precomputed tick endpoints (x1, y1, x2, y2 per tick), numeral positions, and label strings.
     private var _altitudeTickCoordinates as Array<Float>;
-    private var _altitudeTickPenWidths as Array<Number>;
     private var _dialTickCoordinates as Array<Float>;
     private var _dialNumeralCoordinates as Array<Float>;
     private var _altitudeLabelDegrees as Array<Float>;
@@ -149,7 +148,6 @@ class RingRenderer {
         _readoutFont = null;
         _altitudeLabelFont = null;
         _altitudeTickCoordinates = [];
-        _altitudeTickPenWidths = [];
         _dialTickCoordinates = [];
         _dialNumeralCoordinates = [];
         _altitudeLabelDegrees = [];
@@ -272,12 +270,13 @@ class RingRenderer {
         _layoutInitialized = true;
     }
 
-    // Precomputes the 100 altitude-ring tick segments (3.6 degrees apart, 12 o'clock first):
-    // 1,000-unit marks (every 10th) are widest, 500-unit marks (every 5th) are longer, the rest
-    // are minor. Ticks start at the ring's inner rim and extend outward.
+    // Precomputes the 100 altitude-ring tick quadrilaterals (3.6 degrees apart, 12 o'clock
+    // first, 8 coordinates each): 1,000-unit marks (every 10th) are widest, 500-unit marks
+    // (every 5th) are longer, the rest are minor. Ticks start at the ring's inner rim and extend
+    // outward. They are filled polygons rather than thick lines because angled thick lines
+    // render with uneven width and ragged ends; a polygon has the same width at every angle.
     private function cacheAltitudeTicks() as Void {
         var coordinates = [];
-        var penWidths = [];
         var mark;
         for (mark = 0; mark < 100; mark += 1) {
             var length = _radius * 0.03;
@@ -292,14 +291,23 @@ class RingRenderer {
             var radians = ((mark * 3.6 - 90.0) * Math.PI) / 180.0;
             var cos = Math.cos(radians);
             var sin = Math.sin(radians);
-            coordinates.add(_cx + (cos * _altitudeInnerRadius));
-            coordinates.add(_cy + (sin * _altitudeInnerRadius));
-            coordinates.add(_cx + (cos * (_altitudeInnerRadius + length)));
-            coordinates.add(_cy + (sin * (_altitudeInnerRadius + length)));
-            penWidths.add(penWidth);
+            var halfWidth = (penWidth * _scale) / 2.0;
+            var sideX = -sin * halfWidth;
+            var sideY = cos * halfWidth;
+            var innerX = _cx + (cos * _altitudeInnerRadius);
+            var innerY = _cy + (sin * _altitudeInnerRadius);
+            var outerX = _cx + (cos * (_altitudeInnerRadius + length));
+            var outerY = _cy + (sin * (_altitudeInnerRadius + length));
+            coordinates.add(innerX + sideX);
+            coordinates.add(innerY + sideY);
+            coordinates.add(outerX + sideX);
+            coordinates.add(outerY + sideY);
+            coordinates.add(outerX - sideX);
+            coordinates.add(outerY - sideY);
+            coordinates.add(innerX - sideX);
+            coordinates.add(innerY - sideY);
         }
         _altitudeTickCoordinates = coordinates;
-        _altitudeTickPenWidths = penWidths;
     }
 
     // Precomputes the clock face geometry: 59 minute/hour tick quadrilaterals (the 12 o'clock
@@ -426,6 +434,9 @@ class RingRenderer {
 
         dc.setColor(_BACKGROUND, _BACKGROUND);
         dc.clear();
+        if (dc has :setAntiAlias) {
+            dc.setAntiAlias(true);
+        }
 
         drawCompassRose(dc);
 
@@ -542,18 +553,16 @@ class RingRenderer {
         isMetric as Boolean
     ) as Void {
         var tickCoordinates = _altitudeTickCoordinates;
-        var tickPenWidths = _altitudeTickPenWidths;
         var mark;
         dc.setColor(_INK, _BACKGROUND);
         for (mark = 0; mark < 100; mark += 1) {
-            var coordinateIndex = mark * 4;
-            dc.setPenWidth(scaledPenWidth(tickPenWidths[mark]));
-            dc.drawLine(
-                tickCoordinates[coordinateIndex],
-                tickCoordinates[coordinateIndex + 1],
-                tickCoordinates[coordinateIndex + 2],
-                tickCoordinates[coordinateIndex + 3]
-            );
+            var coordinateIndex = mark * 8;
+            dc.fillPolygon([
+                [tickCoordinates[coordinateIndex], tickCoordinates[coordinateIndex + 1]],
+                [tickCoordinates[coordinateIndex + 2], tickCoordinates[coordinateIndex + 3]],
+                [tickCoordinates[coordinateIndex + 4], tickCoordinates[coordinateIndex + 5]],
+                [tickCoordinates[coordinateIndex + 6], tickCoordinates[coordinateIndex + 7]]
+            ]);
         }
 
         var rangeIndex = altitude.getRangeIndex();
