@@ -101,14 +101,35 @@ The `-e` option packages all SDK-compatible products, `-r` removes debug informa
 
 ## Install
 
-For a developer sideload:
+### Load it on the watch (developer sideload)
 
-1. Build the `.prg` for the exact watch product.
-2. Connect the watch to a computer by USB.
-3. Copy the `.prg` into the watch's `GARMIN\APPS` folder.
-4. Safely eject the watch and launch the app from its Connect IQ apps list.
+1. Build the `.prg` for your exact watch model (see [Targets](#targets) and [Build](#build)). A `.prg` built for a different product may not run.
+2. Connect the watch to the computer with its USB cable. It appears as a drive (or as a portable device in Windows Explorer).
+3. Open the watch's storage and copy the `.prg` into the `GARMIN\Apps` folder. If a file with the same name is already there, delete or replace it first; some tools will not overwrite it.
+4. Eject the watch safely and unplug it. The watch may restart or take a moment to register the new file.
 
-For normal user distribution, install the signed `.iq` package through the Garmin Connect IQ distribution workflow. A `.prg` compiled for a different product may not run on the watch.
+### Select the watch face
+
+The app is a watch face, so it will not appear in the apps list.
+
+1. On the watch, press and hold the **UP** button (or touch and hold the current watch face) to open the watch face menu.
+2. Choose the watch face option, scroll to **SummitGMTAltimeter**, and select it, then choose **Apply**.
+
+Menu wording varies a little by model and firmware.
+
+### Open the custom settings menus
+
+You can change settings in either place:
+
+- **On the watch:** open the same watch face menu (hold **UP** while the face is showing), select SummitGMTAltimeter, and choose its settings or customize option. This opens the face's own **Settings** menu with three items:
+  - **Secondary GMT:** choose **Off** (default) or a city to show its time as a pointer.
+  - **Temperature:** Fahrenheit or Centigrade.
+  - **Altitude:** Feet or Meters.
+- **In the Garmin Connect app on your phone:** open the device, go to **Watch Faces**, select SummitGMTAltimeter, and open **Settings**. This also includes the pointer color theme (Flightline amber, Arctic cyan or Monochrome), which is not in the on-watch menu.
+
+Changes apply to the face immediately.
+
+For normal user distribution, install the signed `.iq` package through the Garmin Connect IQ distribution workflow.
 
 ## Data and validation notes
 
