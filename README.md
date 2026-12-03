@@ -22,7 +22,7 @@ Simulator renders of the current build, one per watch family.
 
 ![Fēnix 8 47mm simulator screenshot with compass pointer](docs/images/fenix8.png)
 
-**Fēnix 9 Pro 51mm** (466 px AMOLED), with the green compass pointer and the secondary city set to Tokyo (yellow AM pointer). The altitude is 18,100 ft, so the altitude ring has toggled up from the 0–10,000 ft scale to the 10,000–20,000 ft scale (switching happens above 10,250 ft and back below 9,750 ft) while the Tokyo pointer stays active.
+**Fēnix 9 Pro 51mm** (466 px AMOLED), with the green compass pointer and the secondary city set to Tokyo (yellow AM pointer). The altitude is 20,311 ft, so the altitude ring has toggled up to the 20,000–30,000 ft scale (switching happens above 10,250 ft and 20,250 ft, and back below 9,750 ft and 19,750 ft) while the Tokyo pointer stays active.
 
 ![Fēnix 9 Pro 51mm simulator screenshot with compass and Tokyo secondary-city pointers](docs/images/fenix9.png)
 
